@@ -1283,7 +1283,7 @@ const ic=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
 const IC={menu:ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),save:ic('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),doc:ic('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),
  plus:ic('<path d="M12 5v14M5 12h14"/>'),users:ic('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4.2 4 1.8 4.5 4.3"/>'),
  key:ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/>'),gear:ic('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
- user:ic('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'),chat:ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),roof:ic('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),fold:ic('<path d="M3 6h4v12h10V9h4"/>'),out:ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')};
+ user:ic('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'),chat:ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),roof:ic('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),fold:ic('<path d="M3 6h4v12h10V9h4"/>'),plug:ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>'),out:ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')};
 const CHV='<svg class="chv" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',ROOF='<svg viewBox="0 0 60 26"><path d="M4 22V13L30 3L56 13V22"/></svg>';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
 const say=(id,t,err)=>{const e=$(id);e.textContent=t;e.classList.toggle('err',!!err)};
@@ -1353,6 +1353,7 @@ async function entrar(user){
  try{const m=localStorage.getItem('beta-cfg-med');if(m&&window.BETA&&BETA.getP().med!==m)BETA.set({med:m})}catch(_){}
  dispatchEvent(new Event('resize'));contar();chatIniciar();
  if(window.BETA_OP&&!new URLSearchParams(location.search).get('chat'))BETA_OP.inicio();
+ blingVoltou().then(v=>{if(v)return;const P=new URLSearchParams(location.search);if(P.get('bling')==='ligar'&&(isAdm&&isAdm())){history.replaceState(null,'',location.pathname);blingLigar()}else sb.functions.invoke('bling-pedido',{body:{acao:'manter'}}).catch(()=>{})});
 }
 $('aForm').onsubmit=async e=>{e.preventDefault();
  if(!sb){msg('Sem conexão com o servidor. Confira a internet e recarregue a página.');return}
@@ -1494,6 +1495,15 @@ function config(){
 }
 
 window.BETA_CTX={sb:()=>sb,perfil:()=>perfil,me:()=>me};
+/* ligação com o Bling (só administrador) */
+async function blingLigar(){toast('Abrindo o Bling…');
+ const {data,error}=await sb.functions.invoke('bling-pedido',{body:{acao:'link'}});
+ if(error||!data||!data.url){toast((data&&data.erro)||'A função do Bling ainda não foi instalada no Supabase.');return}
+ location.href=data.url}
+async function blingVoltou(){const P=new URLSearchParams(location.search),code=P.get('code'),state=P.get('state');if(!code||!state)return false;
+ history.replaceState(null,'',location.pathname);
+ const {data,error}=await sb.functions.invoke('bling-pedido',{body:{acao:'conectar',code,state}});
+ toast(!error&&data&&data.ok?'Bling ligado! Já dá para buscar pedidos.':((data&&data.erro)||'Não deu para ligar o Bling. Tente de novo.'));return true}
 /* mensagens (chat) */
 const VAPID='BC6DfG8Iaslc_jqLcNUp96VAPAGgI-CREo0DVMtfU4e46JLQ9r2_Lq8CTmsr3ED4UVYWXHABAXC6qNsZMwUs5og';
 const chat={nl:0,ms:[],ct:[],cur:null,off:false,ok:false,ch:null,pick:false,anexo:null};
@@ -1789,7 +1799,7 @@ html.claro .oobs{color:#2b2f38}html.claro .opbar .obk{color:var(--ink)}
  <div class="opbar"><button class="obk" id="opBk" aria-label="Voltar">‹</button><div class="tt"><b id="opT">Nova ordem de produção</b><small id="opS"></small></div>
   <button class="ob op-ed" id="opSv">Salvar</button><button class="ob ouro op-ed" id="opPdf">Gerar PDF</button></div>
  <div class="opbusca" id="opBu"><div class="obw">
-  <div class="srch"><label><small>Pedido nº</small><input id="opNum" inputmode="numeric" autocomplete="off" enterkeyhint="search" placeholder="ex.: 1045"></label><button class="ob ouro" id="opGo">Buscar</button></div>
+  <div class="srch"><label><small>Pedido nº</small><input id="opNum" inputmode="numeric" autocomplete="off" enterkeyhint="search" placeholder="ex.: 1045"></label><button class="ob ouro" id="opGo">Buscar no Bling</button></div>
   <div class="smsg" id="opMsg">Digite o número do pedido no Bling.</div>
   <div id="opRes"></div>
   <button class="olink" id="opMao">Preencher à mão, sem o Bling ›</button>
