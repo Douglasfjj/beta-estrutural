@@ -1271,9 +1271,9 @@ const numP=n=>String(n).padStart(4,'0');
 const hm=s=>new Date(s).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const auth=$('auth');
 let sb=null,me=null,perfil=null,rows=[],users=[],peds=[],cnt={},nOrc=0,semV2=false;
-const CARGOS=['Administrador','Supervisor','Vendedor'];
+const CARGOS=['Administrador','Supervisor','Produção','Vendedor'];
 const cargoOf=p=>{if(!p)return '';if(p.admin)return 'Administrador';return CARGOS.includes(p.cargo)?p.cargo:'Vendedor'};
-const cc=c=>c==='Administrador'?'':c==='Supervisor'?'s':'v';
+const cc=c=>c==='Administrador'?'':c==='Supervisor'?'s':c==='Produção'?'p':'v';
 const isAdm=()=>!!perfil&&cargoOf(perfil)==='Administrador',isSup=()=>isAdm()||cargoOf(perfil)==='Supervisor';
 const podeMexer=x=>isAdm()||(isSup()&&cargoOf(x)!=='Administrador');
 const cargosQuePosso=()=>isAdm()?CARGOS:CARGOS.filter(c=>c!=='Administrador');
@@ -1283,7 +1283,7 @@ const ic=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
 const IC={menu:ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),save:ic('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),doc:ic('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),
  plus:ic('<path d="M12 5v14M5 12h14"/>'),users:ic('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4.2 4 1.8 4.5 4.3"/>'),
  key:ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/>'),gear:ic('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
- user:ic('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'),chat:ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),roof:ic('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),fold:ic('<path d="M3 6h4v12h10V9h4"/>'),plug:ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>'),out:ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')};
+ user:ic('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>'),chat:ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),roof:ic('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'),box:ic('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>'),fold:ic('<path d="M3 6h4v12h10V9h4"/>'),plug:ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>'),out:ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')};
 const CHV='<svg class="chv" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',ROOF='<svg viewBox="0 0 60 26"><path d="M4 22V13L30 3L56 13V22"/></svg>';
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
 const say=(id,t,err)=>{const e=$(id);e.textContent=t;e.classList.toggle('err',!!err)};
@@ -1315,12 +1315,13 @@ async function contar(){
 }
 function menu(){
  const adm=isAdm(),sup=isSup(),c=cargoOf(perfil),nm=nomeOf(perfil);
+ const prd=c==='Produção',np=window.BETA_PROD?BETA_PROD.novas():0;
  const it=(m,i,t,end='',cls='')=>`<button class="mi ${cls}" data-m="${m}">${IC[i]}<span>${t}</span>${end}</button>`;
  const bd=(n,neutral)=>n?`<span class="cnt${neutral?' n':''}">${n}</span>`:CHV;
  $('mBody').innerHTML=`<div class="prof"><div class="av ${cc(c)}">${esc(nm.charAt(0).toUpperCase())}</div><div style="flex:1"><b>Olá, ${esc(nm)}</b><span class="chip ${cc(c)}">${esc(c)}</span><small>login: ${esc(perfil.login)}</small></div><button class="x" data-close aria-label="Fechar" style="align-self:flex-start">×</button></div>
   <div style="flex:1;overflow-y:auto;overscroll-behavior:contain">
-  ${it('save','save','Salvar orçamento','','mob')}
-  <div class="sect">Trabalho</div>${it('ini','roof','Início',CHV)}${it('op','fold','Ordem de produção',CHV)}${it('chat','chat','Mensagens',bd(chat.nl))}${it('orc','doc',sup?'Orçamentos':'Meus orçamentos',bd(nOrc,true))}${it('novo','plus','Novo projeto',CHV)}
+  ${prd?`<div class="sect">Trabalho</div>${it('prod','box','Produção',bd(np))}${it('chat','chat','Mensagens',bd(chat.nl))}`:`${it('save','save','Salvar orçamento','','mob')}
+  <div class="sect">Trabalho</div>${it('ini','roof','Início',CHV)}${it('demo','fold','Projeto para o cliente',CHV)}${it('op','fold','Ordem de produção',CHV)}${it('prod','box',sup?'Produção':'Minhas ordens',sup?bd(np):CHV)}${it('chat','chat','Mensagens',bd(chat.nl))}${it('orc','doc',sup?'Orçamentos':'Meus orçamentos',bd(nOrc,true))}${it('novo','plus','Novo projeto',CHV)}`}
   ${sup?`<div class="sect">${adm?'Administração':'Supervisão'}</div>${it('users','users','Usuários',bd(cnt.users,true))}${adm?it('peds','key','Pedidos de troca de senha',bd(cnt.peds)):''}`:''}
   <div class="sect">Minha conta</div>${it('conta','user',adm?'Conta (login e senha)':'Meu cadastro',CHV)}${it('cfg','gear','Configurações',CHV)}${adm?'':it('pedir','key','Pedir troca de senha',cnt.peds?'<span class="cnt n">pedido</span>':CHV)}${it('sair','out','Sair','','out')}</div>`;
 }
@@ -1331,6 +1332,9 @@ $('mBody').addEventListener('click',async e=>{const b=e.target.closest('[data-m]
  if(m==='chat')abrirChat();
  if(m==='ini'&&window.BETA_OP)BETA_OP.inicio();
  if(m==='op'&&window.BETA_OP)BETA_OP.novaOp();
+ if(m==='demo'&&window.BETA_OP)BETA_OP.projeto();
+ if(m==='prod'&&window.BETA_PROD)BETA_PROD.abrir();
+ if((m==='orc'||m==='novo'||m==='save')&&window.BETA_PROD)BETA_PROD.fechar();
  if(m==='orc'||m==='novo'||m==='save'){const i=$('ini'),o=$('opv');if(i)i.classList.add('hide');if(o)o.classList.add('hide')}
  if(m==='orc'){open('dList');carregar()}
  if(m==='novo'){if(confirm('Começar um projeto novo? O que não foi salvo some da tela.'))BETA.novo()}
@@ -1348,12 +1352,13 @@ async function entrar(user){
  if(error){msg('Não consegui ler o seu perfil: '+error.message);return}
  perfil=data;
  if(!perfil||!perfil.ativo){await sb.auth.signOut();me=null;msg(perfil?'Seu acesso está bloqueado. Fale com o administrador.':'Seu login ainda não tem perfil. Fale com o administrador.');return}
- $('cNm').textContent=nomeOf(perfil);const c=cargoOf(perfil);$('cCg').textContent=c;$('cCg').className='chip '+cc(c);
+ $('cNm').textContent=nomeOf(perfil);const c=cargoOf(perfil);$('cCg').textContent=c;$('cCg').className='chip '+cc(c);$('cSave').style.display=c==='Produção'?'none':'';
+ if(window.BETA_PROD)BETA_PROD.ligar();
  acct.classList.remove('hide');auth.classList.add('hide');
  try{const m=localStorage.getItem('beta-cfg-med');if(m&&window.BETA&&BETA.getP().med!==m)BETA.set({med:m})}catch(_){}
  dispatchEvent(new Event('resize'));contar();chatIniciar();
  if(window.BETA_OP&&!new URLSearchParams(location.search).get('chat'))BETA_OP.inicio();
- blingVoltou().then(v=>{if(v)return;const P=new URLSearchParams(location.search);if(P.get('bling')==='ligar'&&(isAdm&&isAdm())){history.replaceState(null,'',location.pathname);blingLigar()}else sb.functions.invoke('bling-pedido',{body:{acao:'manter'}}).catch(()=>{})});
+ blingVoltou().then(v=>{if(v)return;const P=new URLSearchParams(location.search);if(P.get('bling')==='ligar'&&isSup()){history.replaceState(null,'',location.pathname);blingLigar()}else sb.functions.invoke('bling-pedido',{body:{acao:'manter'}}).catch(()=>{})});
 }
 $('aForm').onsubmit=async e=>{e.preventDefault();
  if(!sb){msg('Sem conexão com o servidor. Confira a internet e recarregue a página.');return}
@@ -1432,12 +1437,12 @@ async function rpc(fn,args,okText){const {error}=await sb.rpc(fn,args);if(error)
 async function uClick(e){const b=e.target.closest('[data-a],[data-go]');if(!b||b.tagName==='SELECT')return;const row=b.closest('[data-id]'),id=row.dataset.id,x=users.find(u=>u.id===id)||{};
  const a=b.dataset.a,go=b.dataset.go;
  if(a==='pw'&&isAdm())expandir(row,`<label>Nova senha para ${esc(nomeOf(x))}<input class="in" type="text" maxlength="60" autocomplete="off" placeholder="Mínimo 6 caracteres"></label><button class="b g" data-go="pw">Salvar senha</button>`);
- if(a==='ed')expandir(row,`<label>Nome<input class="in" data-f="nome" maxlength="60" value="${esc(x.nome||'')}"></label><label>Login<input class="in" data-f="login" maxlength="30" autocapitalize="none" spellcheck="false" value="${esc(x.login||'')}"></label><button class="b g" data-go="ed">Salvar</button>`);
+ if(a==='ed')expandir(row,`<label>Nome<input class="in" data-f="nome" maxlength="60" value="${esc(x.nome||'')}"></label>${isAdm()?`<label>Login<input class="in" data-f="login" maxlength="30" autocapitalize="none" spellcheck="false" value="${esc(x.login||'')}"></label>`:''}<button class="b g" data-go="ed">Salvar</button>`);
  if(a==='rec'){const {error}=await sb.from('pedidos_senha').update({status:'recusado',resolvido_em:new Date().toISOString()}).eq('id',row.dataset.p);if(error){say('uMsg',erro(error),1);return}say('uMsg','Pedido recusado.');painel()}
  if(a==='bl'){const {error}=await sb.from('perfis').update({ativo:!x.ativo}).eq('id',id);if(error){say('uMsg',erro(error),1);return}say('uMsg',x.ativo?`${nomeOf(x)} bloqueado. Os orçamentos dele ficam guardados.`:`${nomeOf(x)} liberado.`);painel()}
  if(go==='pw'&&isAdm()){const s=row.querySelector('.xp input').value;if(s.length<6){say('uMsg','A senha precisa ter pelo menos 6 caracteres.',1);return}
   b.disabled=true;if(await rpc('adm_senha',{p_id:id,p_senha:s},`Senha de ${nomeOf(x)} trocada. Passe a senha nova para ${id===me.id?'você mesmo guardar':'ele'}.`))painel();b.disabled=false}
- if(go==='ed'){const nm=row.querySelector('[data-f="nome"]').value.trim(),lg=loginDe(row.querySelector('[data-f="login"]').value);b.disabled=true;
+ if(go==='ed'){const nm=row.querySelector('[data-f="nome"]').value.trim(),li=row.querySelector('[data-f="login"]'),lg=li?loginDe(li.value):x.login;b.disabled=true;
   if(nm!==(x.nome||'')){const {error}=await sb.from('perfis').update({nome:nm||null}).eq('id',id);if(error){say('uMsg',erro(error),1);b.disabled=false;return}}
   if(lg&&lg!==x.login&&!await rpc('adm_login',{p_id:id,p_login:lg},'')){b.disabled=false;return}
   say('uMsg','Dados salvos.'+(lg!==x.login?` O login agora é ${lg}.`:''));if(id===me.id){perfil.nome=nm;perfil.login=lg||perfil.login;$('cNm').textContent=nomeOf(perfil)}painel()}}
@@ -1461,9 +1466,9 @@ function conta(){const adm=isAdm(),sup=isSup(),c=cargoOf(perfil);
   <label for="kS1">Nova senha</label><input class="in" id="kS1" type="password" autocomplete="new-password" placeholder="Deixe em branco para manter a atual">
   <label for="kS2">Repita a nova senha</label><input class="in" id="kS2" type="password" autocomplete="new-password">
   <button class="gold" id="kGo" style="margin-top:18px">SALVAR</button><p class="okm" id="kMsg" role="status"></p>`
- :sup?`<div class="g2"><div><label for="kNome">Nome</label><input class="in" id="kNome" maxlength="60" value="${esc(perfil.nome||'')}"></div><div><label for="kLogin">Login</label><input class="in" id="kLogin" maxlength="30" autocapitalize="none" spellcheck="false" value="${esc(perfil.login)}"></div></div>
+ :sup?`<div class="g2"><div><label for="kNome">Nome</label><input class="in" id="kNome" maxlength="60" value="${esc(perfil.nome||'')}"></div><div><label for="kLogin">Login</label><input class="in" id="kLogin" value="${esc(perfil.login)}" readonly></div></div>
   <button class="gold" id="kGo" style="margin-top:18px">SALVAR</button>
-  <div class="boxn">A sua <b>senha</b> só o administrador troca. Se precisar, peça abaixo.</div>
+  <div class="boxn">O <b>login</b> e a <b>senha</b> só o administrador troca. Se precisar, peça abaixo.</div>
   <button class="b" id="kPed" style="margin-top:12px;width:100%;min-height:44px">Pedir troca de senha</button><p class="okm" id="kMsg" role="status">${cnt.peds?'Você já tem um pedido aberto. O administrador já foi avisado.':''}</p>`
  :`<div class="g2"><div><label>Nome</label><input class="in" value="${esc(nomeOf(perfil))}" readonly></div><div><label>Login</label><input class="in" value="${esc(perfil.login)}" readonly></div></div>
   <div class="boxn">Seu login e sua senha são definidos pelo <b>administrador</b>. Se esqueceu a senha ou quer trocar, peça abaixo: ele cria uma senha nova e te passa.</div>
@@ -1626,7 +1631,7 @@ async function pushAtivar(){
  const p=await Notification.requestPermission();if(p!=='granted'){toast('Avisos não liberados. Dá para liberar nas configurações do navegador.');return false}
  try{const ok=await pushSalvar(await swReg());toast(ok?'Pronto! Você vai receber os avisos de mensagem.':'Falta rodar o SQL novo no Supabase.');return ok}catch(e){toast('Não deu para ativar: '+e.message);return false}}
 function pushPerguntar(){try{if(!pushOk()||Notification.permission!=='default'||localStorage.getItem('beta-push-perg'))return;localStorage.setItem('beta-push-perg','1')}catch(_){return}
- $('avBox').innerHTML=`<div class="w"><div class="av sm">🔔</div><div><b>Avisos de mensagem</b><small>neste aparelho</small></div></div><p>Quer receber um aviso no celular quando o administrador ou o supervisor mandar mensagem?</p><div class="ac"><button class="b" data-close>Agora não</button><button class="b g" id="avGo">Ativar avisos</button></div>`;
+ $('avBox').innerHTML=`<div class="w"><div class="av sm">🔔</div><div><b>Avisos de mensagem</b><small>neste aparelho</small></div></div><p>Quer receber um aviso no celular quando chegar mensagem${cargoOf(perfil)==='Produção'?' ou uma ordem de produção nova':' ou quando o seu material estiver na loja'}?</p><div class="ac"><button class="b" data-close>Agora não</button><button class="b g" id="avGo">Ativar avisos</button></div>`;
  $('avGo').onclick=async()=>{close('dAviso');await pushAtivar()};open('dAviso')}
 async function pushSair(){try{if(!pushOk())return;const r=await navigator.serviceWorker.getRegistration();const s=r&&await r.pushManager.getSubscription();if(s){await sb.from('push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch(_){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.chat&&me)abrirChat(e.data.chat)});
@@ -1647,9 +1652,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 #ini,#opv{position:fixed;left:0;right:0;bottom:0;top:60px;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 #ini.hide,#opv.hide,.op-hide{display:none!important}
 #ini{overflow-y:auto;align-items:center;padding:26px 18px}
-.iw{width:min(860px,100%);display:flex;flex-direction:column;gap:16px}
+.iw{width:min(1000px,100%);display:flex;flex-direction:column;gap:16px}
 .iw .ohi{color:var(--mut);font-size:15px}.iw .ohi b{display:block;color:var(--ink);font:700 30px/1.1 'Barlow Condensed',sans-serif}
-.oic{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.oic{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .icd{border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,#1b2333,#14161c);padding:20px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:transform .15s,border-color .2s}
 .icd:hover{border-color:#3a4256}.icd:active{transform:scale(.985)}
 .icd.ouro{border-color:rgba(251,196,41,.55);background:linear-gradient(160deg,#2c2512,#15130d)}
@@ -1790,6 +1795,7 @@ html.claro .oobs{color:#2b2f38}html.claro .opbar .obk{color:var(--ink)}
  <div class="ohi"><span id="iSau">Olá,</span><b id="iNm"></b></div>
  <div class="oic">
   <button class="icd" id="iOrc"><svg viewBox="0 0 130 62"><path d="M10 54V31L65 8L120 31V54" fill="none" stroke="#5ee6ff" stroke-width="3"/><path d="M10 31H120M37 20V54M93 20V54M65 8V54" stroke="#5ee6ff" stroke-width="1.5" opacity=".6"/></svg><b>Orçamento 3D</b><p>Galpão ou residencial, com a relação de materiais.</p><span class="ogo">Abrir</span></button>
+  <button class="icd" id="iDemo"><svg viewBox="0 0 130 62"><path d="M8 50h12l6-18h14l6 18h16l6-18h14l6 18h12" fill="none" stroke="#b9a3ff" stroke-width="3.5" stroke-linejoin="round"/><path d="M26 32l14-20h14L40 32M68 32l14-20h14L82 32" fill="none" stroke="#b9a3ff" stroke-width="1.6" opacity=".65" stroke-linejoin="round"/></svg><b>Projeto para o cliente</b><p>Mostra a calha ou a telha antes de fechar. Não vai para a produção.</p><span class="ogo">Novo projeto</span></button>
   <button class="icd ouro" id="iOp"><svg viewBox="0 0 130 62"><path d="M10 12H26V52H96V26H112" fill="none" stroke="#fbc429" stroke-width="4" stroke-linejoin="round"/><circle cx="26" cy="12" r="3.5" fill="#fff"/><circle cx="26" cy="52" r="3.5" fill="#fff"/><circle cx="96" cy="52" r="3.5" fill="#fff"/><circle cx="96" cy="26" r="3.5" fill="#fff"/></svg><b>Ordem de produção</b><p>Busca o pedido no Bling e desenha calha, rufo, chapa ou perfil.</p><span class="ogo">Nova ordem</span></button>
  </div>
  <div class="rl" id="iRl">Últimas ordens</div><div id="iRec" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -1848,7 +1854,7 @@ const MATS=['Galvanizada','Galvalume','Aço carbono (preta)','Pré-pintada','Alu
 const CHAPAS=[['nº 28','0,43'],['nº 26','0,50'],['nº 24','0,65'],['nº 22','0,80'],['nº 20','0,95'],['nº 18','1,25'],['nº 16','1,55'],
  ['nº 14','1,95'],['nº 13','2,25'],['nº 12','2,65'],['nº 11','3,00'],['nº 10','3,35'],['1/8"','3,18'],['nº 9','3,75'],['3/16"','4,75'],['1/4"','6,30'],['5/16"','7,94'],['3/8"','9,52']];
 const FINA=['Calha','Calha moldura','Rufo','Pingadeira','Cumeeira'];
-const chapasDe=m=>FINA.includes(m)?CHAPAS.slice(0,7):CHAPAS;
+const chapasDe=m=>FINA.includes(m)||TELHA[m]?CHAPAS.slice(0,7):CHAPAS;
 const ESPS=CHAPAS.map(c=>c[1]);
 const nomeCh=v=>{const c=CHAPAS.find(x=>x[1]===v);return c?`${c[0]} · ${v} mm`:v+' mm'};
 const ANG=[90,45,135,30,60,120,150];
@@ -1865,10 +1871,23 @@ const MODS={
  'Cantoneira':[[50,90,'d'],[50]],
  'Degrau C':[[40,90,'d'],[280,90,'d'],[40]],
  'Degrau L':[[40,90,'d'],[280]],
+ 'Telha sanduíche':[],
+ 'Telha semi-sanduíche':[],
+ 'Telha sanduíche + chapa':[],
  'Chapa lisa':[[1000]],
  'Livre':[]
 };
-const OP={id:null,ped:null,item:null,mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:[],rev:0};
+/* telhas com isolante: o que vai embaixo — t = outra telha, f = só o filme, c = chapa lisa */
+const TELHA={'Telha sanduíche':'t','Telha semi-sanduíche':'f','Telha sanduíche + chapa':'c'};
+const ONDA={TP25:{h:25,p:200,top:35,sl:15},TP40:{h:40,p:250,top:40,sl:25}};
+const TL0={per:'TP40',nuc:'EPS (isopor)',en:30,inf:'0,43',lu:1000};
+/* isolante: sanduíche e semi saem com 30 (ou 50); com chapa lisa é sempre 50 */
+const ENS=m=>TELHA[m]==='c'?[50]:[30,50];
+const NUC=['EPS (isopor)','PU','PIR','Lã de rocha'];
+const isT=()=>!!TELHA[OP.mod];
+const tl=()=>OP.tl||(OP.tl={...TL0});
+const areaT=()=>tl().lu*OP.comp*OP.qtd/1e6;
+const OP={id:null,ped:null,item:null,mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:[],rev:0,tl:null,srv:null,demo:false};
 const fromMod=m=>MODS[m].map(r=>({mm:r[0],ang:r[1]||90,d:r[2]||'d'}));
 const ndob=()=>Math.max(0,OP.seg.length-1);
 const desenv=()=>OP.seg.reduce((s,x)=>s+(+x.mm||0),0);
@@ -1903,6 +1922,51 @@ function desenha(svg,seg,o){
  seg.slice(0,-1).forEach((s,i)=>{const p=Q[i+1];el(svg,'circle',{cx:p[0],cy:p[1],r:4,fill:'#fbc429',stroke:'#1b2a52','stroke-width':1.5});
   if(s.ang!==90){el(svg,'text',{x:p[0]+10,y:p[1]-8,'font-size':o.fs-2,'font-weight':700,fill:'#1b2a52','font-family':'Barlow,Arial'},s.ang+'°')}});
 }
+/* ===== telhas com isolante ===== */
+/* linha da onda (mm): x da esquerda para a direita, y para cima, 0 = parte baixa da telha */
+function ondaT(){const t=tl(),o=ONDA[t.per]||ONDA.TP40,n=Math.max(1,Math.round(t.lu/o.p)),p=t.lu/n,b=(p-o.top-2*o.sl)/2,L=[[0,0]];
+ for(let i=0;i<n;i++){const x=i*p;L.push([x+b,0],[x+b+o.sl,o.h],[x+b+o.sl+o.top,o.h],[x+b+2*o.sl+o.top,0])}L.push([t.lu,0]);return {L,h:o.h}}
+function camadas(){const t=tl(),{L,h}=ondaT(),k=TELHA[OP.mod];return {k,h,cima:L,baixo:k!=='c'?L.map(p=>[p[0],p[1]-t.en]):[[0,-t.en],[t.lu,-t.en]]}}
+const legT=()=>{const t=tl(),k=TELHA[OP.mod];return [`Telha ${t.per} ${OP.mat.toLowerCase()} · ${nomeCh(OP.esp)}`,`Isolante ${t.nuc} · ${t.en} mm`,k==='t'?`Telha ${t.per} embaixo · ${nomeCh(t.inf)}`:k==='c'?`Chapa lisa embaixo · ${nomeCh(t.inf)}`:'Embaixo: filme de acabamento, sem chapa']};
+function isoT(svg,o){o=Object.assign({W:600,H:490,pad:52,leg:true,fs:16},o||{});svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${o.W} ${o.H}`);
+ const t=tl(),C=camadas(),ex=1.7,Y=p=>[p[0],-p[1]*ex],A=32*Math.PI/180,E=[Math.cos(A),-Math.sin(A)],D=t.lu*.62;
+ const c=C.cima.map(Y),b=C.baixo.map(Y),mv=p=>[p[0]+E[0]*D,p[1]+E[1]*D],all=c.concat(b,c.map(mv),b.map(mv)),ax=all.map(p=>p[0]),ay=all.map(p=>p[1]),x0=Math.min(...ax),y0=Math.min(...ay);
+ const base=o.H-o.pad-(o.leg?78:0),k=Math.min((o.W-2*o.pad-30)/(Math.max(...ax)-x0),(base-30-26)/(Math.max(...ay)-y0)),ox=o.pad+34,oy=30+((base-56)-(Math.max(...ay)-y0)*k)/2;
+ const T=p=>[ox+(p[0]-x0)*k,oy+(p[1]-y0)*k],F=c.map(T),FB=c.map(mv).map(T),G=b.map(T),GB=b.map(mv).map(T),pt=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ const nv='#1b2a52',id='tar'+o.W,mk=el(el(svg,'defs',{}),'marker',{id,viewBox:'0 0 10 10',refX:5,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});el(mk,'path',{d:'M0 1L9 5L0 9z',fill:nv});
+ for(let i=0;i<F.length-1;i++){const dx=F[i+1][0]-F[i][0],dy=F[i+1][1]-F[i][1];if(dy*E[0]-dx*E[1]<=0.01)continue;const f=dy>1?'#a9b5c6':Math.abs(dy)<1&&c[i][1]<-1?'#e3e8ef':'#cfd7e1';
+  el(svg,'polygon',{points:pt([F[i],F[i+1],FB[i+1],FB[i]]),fill:f,stroke:nv,'stroke-width':1,'stroke-linejoin':'round'})}
+ const n=F.length-1,m=G.length-1,cor=/EPS/.test(t.nuc)?'#f8dd7c':/rocha/i.test(t.nuc)?'#cdb98a':'#f3d98a';
+ el(svg,'polygon',{points:pt([F[n],FB[n],GB[m],G[m]]),fill:/EPS/.test(t.nuc)?'#dcbd55':'#d9bd69',stroke:nv,'stroke-width':1});
+ el(svg,'polygon',{points:pt(F.concat(G.slice().reverse())),fill:cor,stroke:'none'});
+ el(svg,'polyline',{points:pt([GB[m]].concat([G[m]])),fill:'none',stroke:nv,'stroke-width':C.k==='f'?1:3});
+ el(svg,'polyline',{points:pt(G),fill:'none',stroke:C.k==='f'?'#7d879b':nv,'stroke-width':C.k==='f'?2:3.4,'stroke-linejoin':'round','stroke-dasharray':C.k==='f'?'7 4':'none'});
+ el(svg,'polyline',{points:pt(F),fill:'none',stroke:nv,'stroke-width':3.4,'stroke-linejoin':'round'});
+ const tx=(x,y,s,a)=>el(svg,'text',Object.assign({x,y,'font-family':'Arial,Helvetica,sans-serif','font-weight':700,fill:nv,'text-anchor':'middle','font-size':o.fs,stroke:'#fff','stroke-width':4,'paint-order':'stroke','stroke-linejoin':'round'},a||{}),s);
+ const cota=(a,b)=>el(svg,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:nv,'stroke-width':1.1,'marker-start':`url(#${id})`,'marker-end':`url(#${id})`}),aux=(a,b)=>el(svg,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:nv,'stroke-width':.8});
+ const yb=Math.max(...G.map(p=>p[1]))+24;aux([G[0][0],G[0][1]+5],[G[0][0],yb+5]);aux([G[m][0],G[m][1]+5],[G[m][0],yb+5]);cota([G[0][0],yb],[G[m][0],yb]);tx((G[0][0]+G[m][0])/2,yb+20,`largura útil ${fmt(t.lu)} mm`);
+ const xl=F[0][0]-14;cota([xl,F[0][1]],[xl,G[0][1]]);aux([xl-5,F[0][1]],[F[0][0]-3,F[0][1]]);aux([xl-5,G[0][1]],[G[0][0]-3,G[0][1]]);tx(xl-8,(F[0][1]+G[0][1])/2+5,t.en+' mm',{'text-anchor':'end'});
+ const pe=[Math.sin(A),Math.cos(A)],s0=[G[m][0]+pe[0]*30,G[m][1]+pe[1]*30],s1=[GB[m][0]+pe[0]*30,GB[m][1]+pe[1]*30];aux([G[m][0]+pe[0]*5,G[m][1]+pe[1]*5],[s0[0]+pe[0]*4,s0[1]+pe[1]*4]);aux([GB[m][0]+pe[0]*5,GB[m][1]+pe[1]*5],[s1[0]+pe[0]*4,s1[1]+pe[1]*4]);cota(s0,s1);
+ const q0=[(s0[0]+s1[0])/2+pe[0]*18,(s0[1]+s1[1])/2+pe[1]*18],r=-A*180/Math.PI;tx(q0[0],q0[1],fmt(OP.comp)+' mm',{'font-size':o.fs+1,transform:`rotate(${r} ${q0[0]} ${q0[1]})`});
+ const bola=(x,y,i)=>{el(svg,'circle',{cx:x,cy:y,r:10,fill:'#fbc429',stroke:nv,'stroke-width':1.3});el(svg,'text',{x,y:y+4.2,'text-anchor':'middle','font-size':12,'font-weight':800,fill:nv,'font-family':'Arial'},i)};
+ if(o.leg){const hx=F[2],h2=[hx[0]+E[0]*D*k*.45+12,hx[1]+E[1]*D*k*.45];bola(h2[0],h2[1],1);const j=5,cx=F[j]||F[0],ym=(F[0][1]+G[0][1])/2;bola(cx[0]-4,ym,2);const gx=G[0][0]+(G[m][0]-G[0][0])*.75;bola(gx,G[0][1]+2,3);
+  legT().forEach((s,i)=>{const y=o.H-66+i*24;bola(24,y,i+1);el(svg,'text',{x:42,y:y+5,'font-size':14.5,'font-weight':600,fill:nv,'font-family':'Arial,Helvetica,sans-serif'},s)})}}
+/* detalhe do corte: uma onda, com a altura e o isolante */
+function corteT(svg,o){o=Object.assign({W:196,H:170,fs:11},o||{});svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${o.W} ${o.H}`);
+ const t=tl(),C=camadas(),p=t.lu/Math.max(1,Math.round(t.lu/(ONDA[t.per]||ONDA.TP40).p)),nv='#1b2a52',c=C.cima.filter(q=>q[0]<=p+.1),b=C.k!=='c'?C.baixo.filter(q=>q[0]<=p+.1):[[0,-t.en],[p,-t.en]];if(c[c.length-1][0]<p)c.push([p,0]);if(b[b.length-1][0]<p)b.push([p,-t.en]);
+ const pl=o.W*.24,k=Math.min((o.W-pl-14)/p,(o.H-o.fs*4.5)/(C.h+t.en)),ox=pl,oy=(o.H-(C.h+t.en)*k)/2+C.h*k,T=q=>[ox+q[0]*k,oy-q[1]*k],pt=a=>a.map(T).map(q=>q.join(',')).join(' ');
+ el(svg,'polygon',{points:pt(c.concat(b.slice().reverse())),fill:/EPS/.test(t.nuc)?'#f8dd7c':'#f3d98a'});
+ el(svg,'polyline',{points:pt(c),fill:'none',stroke:nv,'stroke-width':3,'stroke-linejoin':'round'});
+ el(svg,'polyline',{points:pt(b),fill:'none',stroke:C.k==='f'?'#7d879b':nv,'stroke-width':C.k==='f'?1.6:3,'stroke-dasharray':C.k==='f'?'5 3':'none','stroke-linejoin':'round'});
+ const X=ox-9,L=(y1,y2,s)=>{el(svg,'line',{x1:X,y1,x2:X,y2,stroke:'#c2410c','stroke-width':1.2});for(const y of [y1,y2])el(svg,'line',{x1:X-4,y1:y,x2:X+4,y2:y,stroke:'#c2410c','stroke-width':1.2});el(svg,'text',{x:X-7,y:(y1+y2)/2+o.fs*.35,'text-anchor':'end','font-size':o.fs,'font-weight':700,fill:'#c2410c','font-family':'Arial'},s)};
+ L(oy-C.h*k,oy,C.h);L(oy,oy+t.en*k,t.en);
+ el(svg,'text',{x:o.W/2,y:o.H-o.fs*.6,'text-anchor':'middle','font-size':o.fs,'font-weight':600,fill:nv,'font-family':'Arial'},`onda ${C.h} + isolante ${t.en} mm`)}
+const des2d=()=>{if(isT()){const s=q('op2d'),r=s.getBoundingClientRect();isoT(s,{W:Math.max(420,r.width||600),H:Math.max(330,r.height||420),pad:34,fs:14})}else desenha(q('op2d'),OP.seg)};
+function telha3d(r){const t=tl(),C=camadas(),e=2.6,len=Math.min(+OP.comp||1000,t.lu*1.5),G=new THREE.Group(),mt=c=>new THREE.MeshStandardMaterial({color:c,metalness:.5,roughness:.4,side:THREE.DoubleSide}),iso=new THREE.MeshStandardMaterial({color:/EPS/.test(t.nuc)?0xf5d565:0xe9c766,roughness:.95});
+ const ext=(P,m,li)=>{const s=new THREE.Shape();s.moveTo(P[0][0],P[0][1]);P.slice(1).forEach(p=>s.lineTo(p[0],p[1]));s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:false});g.translate(-t.lu/2,0,-len/2);const x=new THREE.Mesh(g,m);if(li)x.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x2b3a55})));G.add(x)};
+ const fita=L=>L.concat(L.map(p=>[p[0],p[1]+e]).reverse());
+ ext(C.cima.concat(C.baixo.slice().reverse()),iso);ext(fita(C.cima),mt(0xc9d2dd),1);if(C.k!=='f')ext(fita(C.baixo.map(p=>[p[0],p[1]-e])),mt(0xb8c3d1),1);
+ r.sc.add(G);r.mesh=G;const s=Math.hypot(t.lu,len)*1.3;r.cam.position.set(s*.62,s*.62,s*1.0);r.cam.near=s/100;r.cam.far=s*20;r.cam.updateProjectionMatrix();r.ctl.target.set(0,0,0);r.ctl.update()}
 /* ===== 3D ===== */
 let R3=null;
 function g3(){if(R3||!window.THREE)return R3;
@@ -1915,7 +1979,8 @@ function g3(){if(R3||!window.THREE)return R3;
   if(ren.domElement.width!==Math.round(w*ren.getPixelRatio())||ren.domElement.height!==Math.round(h*ren.getPixelRatio())){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   ctl.update();ren.render(sc,cam)})();
  return R3}
-function peca3d(){const r=g3();if(!r)return;if(r.mesh){r.sc.remove(r.mesh);r.mesh.geometry.dispose()}
+function peca3d(){const r=g3();if(!r)return;if(r.mesh){r.sc.remove(r.mesh);r.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose()});r.mesh=null}
+ if(isT())return telha3d(r);
  if(OP.seg.length<1)return;
  const P=pts(OP.seg),t=Math.max(1.5,parseFloat(OP.esp.replace(',','.'))||.5)*1.6;
  const L=[],Rr=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const n=Math.hypot(nx,ny)||1;nx/=n;ny/=n;
@@ -1933,36 +1998,43 @@ function poe3d(alvo){const r=g3();if(!r)return;if(r.ren.domElement.parentElement
 const fone=()=>matchMedia('(max-width:860px)').matches;
 /* ===== tela ===== */
 let aba='2d',rab=null;
-function setAba(t){aba=t;for(const b of q('opTab').children)b.classList.toggle('on',b.dataset.t===t);
+function setAba(t){if(isT()&&t==='dr')t='2d';aba=t;q('opTab').querySelector('[data-t="dr"]').classList.toggle('op-hide',isT());for(const b of q('opTab').children)b.classList.toggle('on',b.dataset.t===t);
  q('op2d').classList.toggle('op-hide',t!=='2d');q('opDr').classList.toggle('op-hide',t!=='dr');q('op3m').classList.toggle('op-hide',t!=='3d');
- q('opTag').textContent=t==='dr'?'DESENHO LIVRE · 1 quadrado = 10 mm':t==='3d'?'PEÇA 3D':'PERFIL · CORTE · mm';q('opTag').classList.toggle('op-hide',t==='3d');
+ q('opTag').textContent=t==='dr'?'DESENHO LIVRE · 1 quadrado = 10 mm':t==='3d'?'PEÇA 3D':isT()?'TELHA · CAMADAS · mm':'PERFIL · CORTE · mm';q('opTag').classList.toggle('op-hide',t==='3d');
  q('opHint').classList.add('op-hide');
- if(t==='dr')drIni();if(t==='3d')poe3d(q('op3m'));else poe3d(q('op3r'));if(t==='2d')desenha(q('op2d'),OP.seg)}
+ if(t==='dr')drIni();if(t==='3d')poe3d(q('op3m'));else poe3d(q('op3r'));if(t==='2d')des2d()}
 q('opTab').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setAba(b.dataset.t)};
 for(const a of document.querySelectorAll('#opL .oac>button'))a.onclick=()=>a.parentElement.classList.toggle('open');
 function resumoTopo(){
  q('sMod').textContent=OP.mod;q('sCh').textContent=`${OP.mat} ${nomeCh(OP.esp)} · ${fmt(OP.comp)} mm · ${OP.qtd} pç`;
- q('sDb').textContent=`${OP.seg.length} trecho${OP.seg.length===1?'':'s'} · ${ndob()} dobra${ndob()===1?'':'s'}`;q('sOb').textContent=OP.obs?OP.obs.slice(0,28)+(OP.obs.length>28?'…':''):'';
- q('opT').textContent=(OP.ped?`Pedido ${OP.ped.numero} · `:'')+OP.mod;q('opS').textContent=OP.ped?`${OP.ped.vendedor||''}${OP.ped.cliente?' · '+OP.ped.cliente:''}`:'Ordem preenchida à mão'}
+ q('aDb').querySelector('b').textContent=isT()?'Telha e isolante':'Abas e dobras';if(isT())q('sDb').textContent=`${tl().per} · ${tl().nuc} ${tl().en} mm`;else q('sDb').textContent=`${OP.seg.length} trecho${OP.seg.length===1?'':'s'} · ${ndob()} dobra${ndob()===1?'':'s'}`;q('sOb').textContent=OP.obs?OP.obs.slice(0,28)+(OP.obs.length>28?'…':''):'';
+ if(OP.demo){q('opT').textContent='Projeto · '+OP.mod;q('opS').textContent=(OP.ped&&OP.ped.cliente)||'Para mostrar ao cliente';const s=q('aPed').querySelector('button span');if(s)s.textContent=(OP.ped&&OP.ped.cliente)||'opcional'}
+ else{q('opT').textContent=(OP.ped&&OP.ped.numero?`Pedido ${OP.ped.numero} · `:'')+OP.mod;q('opS').textContent=OP.ped?`${OP.ped.vendedor||''}${OP.ped.cliente?' · '+OP.ped.cliente:''}`:'Ordem preenchida à mão'}}
 function conf(){const it=OP.item?OP.item.desc:'',W=[];
  const m=it.match(/(\d+(?:[.,]\d+)?)\s*(cm|mm)\b/i);
- if(m){const v=parseFloat(m[1].replace(',','.'))*(m[2].toLowerCase()==='cm'?10:1);W.push(OP.seg.some(s=>Math.abs(s.mm-v)<.6)?['osim',`A medida do pedido (${m[0]}) está no desenho.`]:['wa',`No pedido está “${m[0]}”, mas nenhum trecho tem ${fmt(v)} mm. Confere.`])}
+ if(m){const v=parseFloat(m[1].replace(',','.'))*(m[2].toLowerCase()==='cm'?10:1);W.push((isT()?[{mm:tl().en},{mm:tl().lu}]:OP.seg).some(s=>Math.abs(s.mm-v)<.6)?['osim',`A medida do pedido (${m[0]}) está no desenho.`]:['wa',`No pedido está “${m[0]}”, mas nenhum trecho tem ${fmt(v)} mm. Confere.`])}
  const c=it.match(/(\d+(?:[.,]\d+)?)\s*m\b/);if(c){const v=parseFloat(c[1].replace(',','.'))*1000;W.push(Math.abs(v-OP.comp)<1?['osim',`Comprimento ${fmt(v)} mm bate com o pedido.`]:['wa',`No pedido está ${c[0]} de comprimento, aqui está ${fmt(OP.comp)} mm.`])}
  if(OP.item&&OP.item.qtd){W.push(+OP.item.qtd===+OP.qtd?['osim',`Quantidade ${OP.qtd} peças bate com o pedido.`]:['wa',`No pedido são ${OP.item.qtd} peças, aqui está ${OP.qtd}.`])}
  const e=it.match(/(\d[.,]\d{2})/);if(e&&e[1].replace('.',',')!==OP.esp)W.push(['wa',`No pedido a chapa é ${e[1]}, aqui está ${OP.esp}.`]);
  return W}
 function info(){const W=conf(),D=desenv(),tot=D*(+OP.comp||0)*(+OP.qtd||0)/1e6;
+ const wl=W.map(w=>`<div class="cf ${w[0]}">${w[0]==='osim'?'✓':'⚠'} <span>${esc(w[1])}</span></div>`);
+ if(isT()){const t=tl(),l=legT();q('opInfo').innerHTML=`<div class="dvb"><small>Área total de telha</small><b>${fmt(areaT())} m²</b></div><div>${[['Em cima',l[0]],['Isolante',`${t.nuc} ${t.en} mm`],['Embaixo',l[2].replace(/^Embaixo: /,'')],['Largura útil',fmt(t.lu)+' mm'],['Comprimento',fmt(OP.comp)+' mm'],['Quantidade',OP.qtd+' peça'+(+OP.qtd===1?'':'s')]].map(r=>`<div class="kv"><span>${r[0]}</span><b style="text-align:right">${esc(r[1])}</b></div>`).join('')}</div>${wl.join('')}`;
+  q('opMini').innerHTML=`<div class="dvb" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><small style="font-size:13px">Área total de telha</small><b style="font-size:24px">${fmt(areaT())} m²</b></div>${wl.filter((_,i)=>W[i][0]==='wa').join('')}`;return}
  const h=`<div class="dvb"><small>Corte da chapa (desenvolvimento)</small><b>${fmt(D)} mm</b></div>
   <div><div class="kv"><span>Dobras</span><b>${ndob()}${OP.seg.length>1&&OP.seg.slice(0,-1).every(s=>s.ang===90)?' × 90°':''}</b></div><div class="kv"><span>Chapa</span><b>${esc(OP.mat)} ${nomeCh(OP.esp)}</b></div><div class="kv"><span>Comprimento</span><b>${fmt(OP.comp)} mm</b></div><div class="kv"><span>Quantidade</span><b>${OP.qtd} peça${+OP.qtd===1?'':'s'}</b></div><div class="kv"><span>Chapa total</span><b>${fmt(tot)} m²</b></div></div>
   ${W.map(w=>`<div class="cf ${w[0]}">${w[0]==='osim'?'✓':'⚠'} <span>${esc(w[1])}</span></div>`).join('')}`;
  q('opInfo').innerHTML=h;
  q('opMini').innerHTML=`<div class="dvb" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><small style="font-size:13px">Corte da chapa</small><b style="font-size:24px">${fmt(D)} mm</b></div>${W.filter(w=>w[0]==='wa').map(w=>`<div class="cf wa">⚠ <span>${esc(w[1])}</span></div>`).join('')}`}
 function segRows(){
+ if(isT()){const t=tl(),op=(L,v,f)=>L.map(x=>`<option value="${esc(x)}"${String(x)===String(v)?' selected':''}>${esc(f?f(x):x)}</option>`).join(''),k=TELHA[OP.mod];
+  q('opSegs').innerHTML=`<div class="fg"><label>Modelo da onda<select data-tl="per">${op(Object.keys(ONDA),t.per)}</select></label><label>Isolante<select data-tl="nuc">${op(NUC,t.nuc)}</select></label><label>Espessura do isolante<select data-tl="en">${op(ENS(OP.mod),t.en,x=>x+' mm')}</select></label><label>Largura útil (mm)<input data-tl="lu" inputmode="numeric" autocomplete="off" value="${fmt(t.lu)}"></label>${k==='f'?'':`<label style="grid-column:1/-1">${k==='t'?'Telha de baixo':'Chapa de baixo'}<select data-tl="inf">${op(CHAPAS.slice(0,7).map(c=>c[1]),t.inf,nomeCh)}</select></label>`}</div>`;return}
  const N=OP.seg.length,nm=i=>i===0||i===N-1?'aba':'';
  q('opSegs').innerHTML=(N?OP.seg.map((s,i)=>`<div class="sgr" data-i="${i}"><span class="onum">${i+1}</span><label class="mm"><input value="${fmt(s.mm)}" data-f="mm" inputmode="decimal" autocomplete="off"><small>mm</small></label>
   ${i<N-1?`<div class="dbr"><select data-f="ang" aria-label="Ângulo da dobra">${[...new Set(ANG.concat([s.ang]))].map(a=>`<option${a===s.ang?' selected':''} value="${a}">${a}°</option>`).join('')}<option value="x">outro…</option></select><div class="tg2"><button data-d="d" class="${s.d==='d'?'on':''}">p/ dentro</button><button data-d="f" class="${s.d==='f'?'on':''}">p/ fora</button></div></div>`:`<span class="fim">fim da peça</span>`}</div>`).join(''):'<p class="smsg" style="margin:0">Sem dobras ainda. Escolha um modelo ou faça o desenho livre.</p>')+
   `<div class="sga"><button data-a="add">+ Trecho</button>${N?'<button data-a="rm">− Último</button><button data-a="inv">⇄ Inverter</button>':''}</div>`}
-function tudo(rows){if(rows!==false)segRows();resumoTopo();info();if(aba==='2d')desenha(q('op2d'),OP.seg);peca3d()}
+function tudo(rows){if(rows!==false)segRows();resumoTopo();info();if(aba==='2d')des2d();peca3d()}
+q('opSegs').addEventListener('input',e=>{const k=e.target.dataset.tl;if(!k)return;let v=e.target.value;if(k==='lu'){v=parseFloat(v.replace(/\./g,'').replace(',','.'));if(!(v>=300&&v<=2000))return}if(k==='en')v=+v;tl()[k]=v;tudo(false)});
 q('opSegs').addEventListener('input',e=>{const i=e.target.closest('[data-i]');if(!i||e.target.dataset.f!=='mm')return;const v=parseFloat(e.target.value.replace(/\./g,'').replace(',','.'));if(v>0){OP.seg[+i.dataset.i].mm=v;tudo(false)}});
 q('opSegs').addEventListener('change',e=>{const i=e.target.closest('[data-i]');if(!i||e.target.dataset.f!=='ang')return;let v=e.target.value;
  if(v==='x'){v=parseFloat((prompt('Ângulo da dobra, em graus (1 a 179):','90')||'').replace(',','.'));if(!(v>0&&v<180)){segRows();return}}OP.seg[+i.dataset.i].ang=+v;tudo()});
@@ -1971,12 +2043,15 @@ q('opSegs').addEventListener('click',e=>{const d=e.target.closest('[data-d]'),a=
  if(a){const k=a.dataset.a;if(k==='add')OP.seg.push({mm:50,ang:90,d:'d'});if(k==='rm')OP.seg.pop();
   if(k==='inv'){const s=OP.seg.slice().reverse(),n=s.length;OP.seg=s.map((x,i)=>({mm:x.mm,ang:i<n-1?s[i+1].ang:90,d:i<n-1?s[i+1].d:'d'}))}
   tudo();if(k==='add'){const ins=q('opSegs').querySelectorAll('[data-f="mm"]');const l=ins[ins.length-1];if(l){l.focus();l.select()}}}});
-q('opMods').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;OP.mod=b.dataset.m;OP.seg=fromMod(OP.mod);for(const x of q('opMods').children)x.classList.toggle('on',x===b);espOpts();tudo();if(OP.mod==='Livre')setAba('dr')};
+q('opMods').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const era=TELHA[OP.mod];OP.mod=b.dataset.m;if(isT()){if(TELHA[OP.mod]==='c')tl().en=50;else if(era!=='t'&&era!=='f')tl().en=30}OP.seg=fromMod(OP.mod);for(const x of q('opMods').children)x.classList.toggle('on',x===b);espOpts();tudo();setAba(OP.mod==='Livre'?'dr':aba==='dr'?'2d':aba)};
 q('opMat').onchange=e=>{OP.mat=e.target.value;tudo(false)};q('opEsp').onchange=e=>{OP.esp=e.target.value;tudo(false)};
 q('opComp').oninput=e=>{const v=parseFloat(e.target.value.replace(/\./g,'').replace(',','.'));if(v>0){OP.comp=v;tudo(false)}};
 q('opQtd').oninput=e=>{const v=parseInt(e.target.value,10);if(v>0){OP.qtd=v;tudo(false)}};
 q('opObs').oninput=e=>{OP.obs=e.target.value;resumoTopo()};
-function pedBox(){const p=OP.ped;q('aPed').querySelector('button').innerHTML=`<b>Pedido</b><span>${p?esc(`${p.numero} · ${p.vendedor||''}`):'à mão'}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
+function pedBox(){const p=OP.ped;
+ if(OP.demo){q('aPed').querySelector('button').innerHTML=`<b>Cliente</b><span>${esc(p&&p.cliente||'opcional')}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
+  q('opPedBox').innerHTML=`<div class="fg"><label style="grid-column:1/-1">Nome do cliente<input id="fCli" maxlength="80" value="${esc(p&&p.cliente||'')}"></label><label>Vendedor<input id="fVen" value="${esc(p&&p.vendedor||'')}"></label><label>Data<input id="fDat" value="${esc(p&&p.data||'')}"></label></div>`;
+  for(const [id,k] of [['fDat','data'],['fVen','vendedor'],['fCli','cliente']])q(id).oninput=e=>{OP.ped=OP.ped||{};OP.ped[k]=e.target.value;resumoTopo()};return}q('aPed').querySelector('button').innerHTML=`<b>Pedido</b><span>${p?esc(`${p.numero} · ${p.vendedor||''}`):'à mão'}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
  q('opPedBox').innerHTML=`<div class="fg"><label>Nº do pedido<input id="fPed" value="${esc(p?p.numero:'')}"></label><label>Data<input id="fDat" value="${esc(p?p.data:new Date().toLocaleDateString('pt-BR'))}"></label><label>Vendedor<input id="fVen" value="${esc(p?p.vendedor:'')}"></label><label>Cliente<input id="fCli" value="${esc(p?p.cliente:'')}"></label></div>${OP.item?`<div class="oobs">Item: ${esc(OP.item.qtd+' × '+OP.item.desc)}</div>`:''}`;
  for(const [id,k] of [['fPed','numero'],['fDat','data'],['fVen','vendedor'],['fCli','cliente']])q(id).oninput=e=>{OP.ped=OP.ped||{};OP.ped[k]=e.target.value;resumoTopo()}}
 function espOpts(){const L=chapasDe(OP.mod);if(!L.some(c=>c[1]===OP.esp))OP.esp=L.some(c=>c[1]==='0,50')?'0,50':L[0][1];
@@ -1987,7 +2062,7 @@ function abrirEditor(){
  q('opMat').innerHTML=MATS.map(m=>`<option${m===OP.mat?' selected':''}>${m}</option>`).join('');
  espOpts();
  q('opComp').value=fmt(OP.comp);q('opQtd').value=OP.qtd;q('opObs').value=OP.obs;pedBox();
- setAba(OP.seg.length?'2d':'dr');tudo()}
+ setAba(OP.seg.length||isT()?'2d':'dr');tudo();dispatchEvent(new CustomEvent('beta-op-editor'))}
 /* ===== busca no Bling ===== */
 async function buscarBling(n){
  if(window.BETA_OP_FAKE)return window.BETA_OP_FAKE(n);
@@ -2003,7 +2078,9 @@ q('opGo').onclick=async()=>{const n=q('opNum').value.trim();if(!n){q('opNum').fo
  catch(err){m.className='smsg er';m.textContent=err.message+' Você pode preencher à mão.'}};
 q('opNum').onkeydown=e=>{if(e.key==='Enter')q('opGo').click()};
 q('opRes').onclick=e=>{const b=e.target.closest('[data-it]');if(!b)return;const it=OP.ped.itens[+b.dataset.it];OP.item=it;
- const d=it.desc.toLowerCase(),mod=Object.keys(MODS).find(k=>k!=='Livre'&&d.includes(k.toLowerCase()))||'Livre';OP.mod=mod;OP.seg=fromMod(mod);
+ const d=it.desc.toLowerCase(),telha=/semi/.test(d)&&/telha|sandu/.test(d)?'Telha semi-sanduíche':/sandu|termoac/.test(d)?(/chapa|forro|lisa/.test(d)?'Telha sanduíche + chapa':'Telha sanduíche'):'';
+ if(telha){OP.tl={...TL0};if(/tp\s*-?\s*25/.test(d))OP.tl.per='TP25';if(/\bpir\b/.test(d))OP.tl.nuc='PIR';else if(/\bpur?\b|poliuretano/.test(d))OP.tl.nuc='PU';else if(/l[ãa] de rocha/.test(d))OP.tl.nuc='Lã de rocha';const g=d.match(/(\d{2,3})\s*mm/);OP.tl.en=telha==='Telha sanduíche + chapa'||(g&&+g[1]===50)?50:30}
+ const mod=telha||Object.keys(MODS).find(k=>k!=='Livre'&&d.includes(k.toLowerCase()))||'Livre';OP.mod=mod;OP.seg=fromMod(mod);
  const c=it.desc.match(/(\d+(?:[.,]\d+)?)\s*m\b/);if(c)OP.comp=parseFloat(c[1].replace(',','.'))*1000;OP.qtd=+it.qtd||1;
  const e2=it.desc.match(/(\d[.,]\d{2})/);if(e2&&ESPS.includes(e2[1].replace('.',',')))OP.esp=e2[1].replace('.',',');
  const g2=it.desc.match(/(?:chapa|#|n[ºo°]\s*)\s*(\d{2})\b/i);if(g2){const c=CHAPAS.find(x=>x[0]==='nº '+g2[1]);if(c)OP.esp=c[1]}
@@ -2069,24 +2146,25 @@ function iso(svg,seg,o){o=Object.assign({W:600,H:470,pad:64},o||{});svg.innerHTM
  if(+OP.qtd>1)tx(mm[0]+pe[0]*20,mm[1]+pe[1]*20,`${OP.qtd} peças · total ${fmt(OP.comp*OP.qtd)} mm`,{'font-size':12,'font-weight':600,transform:`rotate(${rot} ${mm[0]+pe[0]*20} ${mm[1]+pe[1]*20})`})}
 function folha(){const p=OP.ped||{},N=OP.seg.length,nd=ndob(),angs=[...new Set(OP.seg.slice(0,-1).map(s=>s.ang))];
  const dobTxt=nd?OP.seg.slice(0,-1).map(s=>`${s.ang}° ${s.d==='d'?'p/ dentro':'p/ fora'}`).join(' · '):'sem dobras';
- const med=[`<b>${esc(OP.mod)} · ${esc(OP.mat.toLowerCase())}</b>`,`Trechos: <b>${OP.seg.map(s=>fmt(s.mm)).join(' | ')} mm</b>`,(nd?`Dobras (${nd}): ${dobTxt}`:'Sem dobras'),
+ const T=isT(),t=T?tl():null,lg=T?legT():[];
+ const med=T?[`<b>${esc(OP.mod)} · ${esc(t.per)}</b>`,`Em cima: <b>${esc(lg[0])}</b>`,`Isolante: <b>${esc(t.nuc)} · ${t.en} mm</b>`,`Embaixo: <b>${esc(lg[2].replace(/^Embaixo: /,''))}</b>`,`Largura útil <b>${fmt(t.lu)} mm</b> · comprimento <b>${fmt(OP.comp)} mm</b> · <b>${OP.qtd} peça${+OP.qtd===1?'':'s'}</b>`]:[`<b>${esc(OP.mod)} · ${esc(OP.mat.toLowerCase())}</b>`,`Trechos: <b>${OP.seg.map(s=>fmt(s.mm)).join(' | ')} mm</b>`,(nd?`Dobras (${nd}): ${dobTxt}`:'Sem dobras'),
   `Chapa ${esc(OP.mat.toLowerCase())}: <b>${nomeCh(OP.esp)}</b>`,`Comprimento: <b>${fmt(OP.comp)} mm</b> · Quantidade: <b>${OP.qtd} peça${+OP.qtd===1?'':'s'}</b>${+OP.qtd>1?` (total ${fmt(OP.comp*OP.qtd)} mm)`:''}`];
- const obs=(p.cliente?[`Cliente: ${esc(p.cliente)}`]:[]).concat((OP.obs||'').split(/\n|(?<=\.)\s+/).filter(Boolean).map(esc)).slice(0,4).concat(['Conferir antes da produção.']);
- return `<div class="ofl"><div class="ft1"><img src="${CDA}" alt=""><div><h2>ORDEM DE SERVIÇO / PRODUÇÃO</h2><small>Documento interno • Desenho técnico e especificações</small></div></div>
- <div class="ff"><div><b>Nº DO PEDIDO</b><span>${esc(p.numero||'')}</span></div><div><b>NOME DO VENDEDOR</b><span>${esc(p.vendedor||'')}</span></div><div><b>DATA</b><span>${esc(p.data||new Date().toLocaleDateString('pt-BR'))}</span></div><div><b>REV.</b><span>${OP.rev}</span></div></div>
+ const obs=(p.cliente?[`Cliente: ${esc(p.cliente)}`]:[]).concat((OP.obs||'').split(/\n|(?<=\.)\s+/).filter(Boolean).map(esc)).slice(0,4).concat([OP.demo?'Projeto para demonstração. A produção começa depois do pedido fechado.':'Conferir antes da produção.']);
+ return `<div class="ofl"><div class="ft1"><img src="${CDA}" alt=""><div>${OP.demo?'<h2>PROJETO PARA O CLIENTE</h2><small>Demonstração da peça • desenho e medidas</small>':'<h2>ORDEM DE SERVIÇO / PRODUÇÃO</h2><small>Documento interno • Desenho técnico e especificações</small>'}</div></div>
+ <div class="ff"${OP.demo?' style="grid-template-columns:1fr 250px 140px"':''}>${OP.demo?`<div><b>CLIENTE</b><span>${esc(p.cliente||'')}</span></div>`:`<div><b>Nº DO PEDIDO</b><span>${esc(p.numero||'')}</span></div>`}<div><b>NOME DO VENDEDOR</b><span>${esc(p.vendedor||'')}</span></div><div><b>DATA</b><span>${esc(p.data||new Date().toLocaleDateString('pt-BR'))}</span></div>${OP.demo?'':`<div><b>REV.</b><span>${OP.rev}</span></div>`}</div>
  <div class="fbar" style="margin-top:24px">ÁREA DE DESENHO TÉCNICO · 3D<small>Croquis • medidas • cortes • dobras • detalhes</small></div>
  <div class="fgd"><b class="ftt">${esc(OP.mod.toUpperCase())} | ${esc(OP.mat.toUpperCase())} ${nomeCh(OP.esp).toUpperCase()}</b>
   <svg class="fiso" width="600" height="490" style="left:6px;top:56px"></svg>
-  <div class="fcx"><span>CORTE · ordem das dobras</span><svg class="fsv" width="196" height="170"></svg></div>
-  <div class="fdv"><span>CORTE DA CHAPA</span><b>${fmt(desenv())} mm</b><small>desenvolvimento · ${nd?nd+' dobra'+(nd===1?'':'s'):'sem dobras'}</small></div>
-  <div class="fcap"><b>Perspectiva esquemática · ${nd?`${nd} dobra${nd===1?'':'s'}${angs.length===1?' de '+angs[0]+'°':''}`:'chapa sem dobras'}</b><br>Desenho sem escala. Medidas em mm.</div></div>
+  <div class="fcx"><span>${T?'CORTE · uma onda':'CORTE · ordem das dobras'}</span><svg class="fsv" width="196" height="170"></svg></div>
+  <div class="fdv">${T?`<span>ÁREA TOTAL</span><b>${fmt(areaT())} m²</b><small>${OP.qtd} peça${+OP.qtd===1?'':'s'} de ${fmt(OP.comp)} mm</small>`:`<span>CORTE DA CHAPA</span><b>${fmt(desenv())} mm</b><small>desenvolvimento · ${nd?nd+' dobra'+(nd===1?'':'s'):'sem dobras'}</small>`}</div>
+  <div class="fcap"><b>Perspectiva esquemática · ${T?esc(OP.mod.toLowerCase()):nd?`${nd} dobra${nd===1?'':'s'}${angs.length===1?' de '+angs[0]+'°':''}`:'chapa sem dobras'}</b><br>Desenho sem escala. Medidas em mm.</div></div>
  <div class="fbt"><div class="fbx"><div class="fbar">MEDIDAS / ESPECIFICAÇÕES</div><div class="fli">${med.map(l=>`<p>${l}</p>`).join('')}</div></div>
   <div class="fbx"><div class="fbar">OBSERVAÇÕES</div><div class="fli fo">${obs.map(l=>`<p>${l}</p>`).join('')}</div></div></div>
- <div class="fft"><span>Casa do Aço • Ordem de Serviço / Produção</span><span>Conferir medidas e especificações antes da produção.</span></div></div>`}
-function pintaFolha(r){desenha(r.querySelector('.fsv'),OP.seg,{fs:11,pad:40,W:196,H:170});iso(r.querySelector('.fiso'),OP.seg,{W:600,H:490,pad:58})}function abrirPdf(){const b=q('pdBox');b.innerHTML=`<div class="fw">${folha()}</div>`;UI.open('dOpPdf');
+ <div class="fft"><span>Casa do Aço • ${OP.demo?'Projeto para o cliente':'Ordem de Serviço / Produção'}</span><span>${OP.demo?'Medidas sujeitas a conferência no local.':'Conferir medidas e especificações antes da produção.'}</span></div></div>`}
+function pintaFolha(r){if(isT()){corteT(r.querySelector('.fsv'));isoT(r.querySelector('.fiso'),{W:600,H:490,pad:44});return}desenha(r.querySelector('.fsv'),OP.seg,{fs:11,pad:40,W:196,H:170});iso(r.querySelector('.fiso'),OP.seg,{W:600,H:490,pad:58})}function abrirPdf(){const b=q('pdBox');b.innerHTML=`<div class="fw">${folha()}</div>`;UI.open('dOpPdf');
  pintaFolha(b);
  requestAnimationFrame(()=>{const w=b.clientWidth-32,s=Math.min(1,w/900),fw=b.querySelector('.fw');fw.style.transform=`scale(${s})`;fw.style.height=(1272*s)+'px';fw.style.width=(900*s)+'px'});
- q('pdS').textContent=OP.ped&&OP.ped.numero?'Pedido '+OP.ped.numero:''}
+ q('dOpPdf').querySelector('.mh b').textContent=OP.demo?'Projeto para o cliente':'Ordem de produção';q('pdS').textContent=OP.demo?(OP.ped&&OP.ped.cliente||''):OP.ped&&OP.ped.numero?'Pedido '+OP.ped.numero:''}
 q('opPdf').onclick=q('opPdf2').onclick=abrirPdf;
 const lib=(src)=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 q('pdDl').onclick=async()=>{const bt=q('pdDl');bt.disabled=true;bt.textContent='Gerando…';
@@ -2094,27 +2172,199 @@ q('pdDl').onclick=async()=>{const bt=q('pdDl');bt.disabled=true;bt.textContent='
   const h=document.createElement('div');h.style.cssText='position:fixed;left:-10000px;top:0';h.innerHTML=folha();document.body.appendChild(h);pintaFolha(h);
   const cv=await html2canvas(h.firstElementChild,{scale:2,backgroundColor:'#ffffff'});h.remove();
   const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
-  pdf.save(`OP ${OP.ped&&OP.ped.numero?'pedido '+OP.ped.numero:'avulsa'} - ${OP.mod}.pdf`);toast('PDF baixado')}
+  pdf.save(OP.demo?`Projeto ${OP.ped&&OP.ped.cliente?OP.ped.cliente+' - ':''}${OP.mod}.pdf`:`OP ${OP.ped&&OP.ped.numero?'pedido '+OP.ped.numero:'avulsa'} - ${OP.mod}.pdf`);toast('PDF baixado')}
  catch(e){toast('Não deu para gerar o PDF: '+(e.message||e))}bt.disabled=false;bt.textContent='Baixar PDF'};
 q('pdPr').onclick=()=>{const p=q('opPrint');p.innerHTML=folha();pintaFolha(p);setTimeout(()=>print(),100)};
 /* ===== salvar (neste aparelho por enquanto) ===== */
 const KEY='beta-ops';const lista=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(_){return []}};
 function salvar(){const L=lista();if(!OP.id)OP.id='OP'+String(L.length+1).padStart(4,'0');const i=L.findIndex(x=>x.id===OP.id),o=JSON.parse(JSON.stringify(OP));o.quando=Date.now();if(i>=0)L[i]=o;else L.unshift(o);try{localStorage.setItem(KEY,JSON.stringify(L.slice(0,200)))}catch(_){}toast('Ordem salva: '+OP.id.replace('OP','OP '))}
-q('opSv').onclick=q('opSv2').onclick=salvar;
+q('opSv').onclick=q('opSv2').onclick=()=>OP.demo&&window.BETA_PROD?BETA_PROD.salvarProjeto():salvar();
 /* ===== navegação ===== */
-function inicio(){const c=window.BETA_CTX,p=c&&c.perfil&&c.perfil();q('iNm').textContent=p?(p.nome||p.login):'';const h=new Date().getHours();q('iSau').textContent=h<12?'Bom dia,':h<18?'Boa tarde,':'Boa noite,';
+/* desenho pequeno para os cartões da produção */
+function mini(svg,d){const g={...OP};Object.assign(OP,{tl:null},d);try{svg.innerHTML='';svg.setAttribute('viewBox','0 0 112 84');
+  const C=isT()?camadas():null,A=C?C.cima.map(p=>[p[0],-p[1]*2.2]):pts(OP.seg),B=C?C.baixo.map(p=>[p[0],-p[1]*2.2]):null,all=A.concat(B||[]);if(all.length<2)return;
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0||1,h=Math.max(...ys)-y0||1,k=Math.min(88/w,58/h),T=p=>[(112-w*k)/2+(p[0]-x0)*k,(84-h*k)/2+(p[1]-y0)*k],j=a=>a.map(T).map(q=>q.join(',')).join(' ');
+  if(B){el(svg,'polygon',{points:j(A.concat(B.slice().reverse())),fill:'#f3d98a'});el(svg,'polyline',{points:j(B),fill:'none',stroke:'#1b2a52','stroke-width':C.k==='f'?1:2.4,'stroke-dasharray':C.k==='f'?'4 2':'none'})}
+  el(svg,'polyline',{points:j(A),fill:'none',stroke:'#1b2a52','stroke-width':B?2.4:3.4,'stroke-linejoin':'round','stroke-linecap':'round'})}finally{Object.assign(OP,g)}}
+function inicio(){if(window.BETA_PROD&&BETA_PROD.inicio())return;const c=window.BETA_CTX,p=c&&c.perfil&&c.perfil();q('iNm').textContent=p?(p.nome||p.login):'';const h=new Date().getHours();q('iSau').textContent=h<12?'Bom dia,':h<18?'Boa tarde,':'Boa noite,';
  const L=lista().slice(0,5);q('iRl').classList.toggle('op-hide',!L.length);q('iRec').innerHTML=L.map((o,i)=>`<button class="rli" data-r="${i}"><i>${esc(o.id.replace('OP','OP '))}</i><span>${o.ped&&o.ped.numero?'Pedido '+esc(o.ped.numero)+' · ':''}${esc(o.mod)}</span><small>${new Date(o.quando).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</small></button>`).join('');
  q('opv').classList.add('op-hide');q('ini').classList.remove('hide')}
-q('iRec').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;Object.assign(OP,JSON.parse(JSON.stringify(lista()[+b.dataset.r])));q('ini').classList.add('hide');q('opv').classList.remove('hide','op-hide');abrirEditor()};
-function novaOp(){Object.assign(OP,{id:null,ped:null,item:null,mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:[],rev:0});rab=null;
+q('iRec').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;Object.assign(OP,{tl:null,srv:null,demo:false},JSON.parse(JSON.stringify(lista()[+b.dataset.r])));q('ini').classList.add('hide');q('opv').classList.remove('hide','op-hide');abrirEditor()};
+/* projeto para mostrar ao cliente: sem pedido e sem avisar a produção */
+function novoProjeto(){const p=window.BETA_CTX&&BETA_CTX.perfil();abrirOrdem({mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:fromMod('Calha'),rev:0,demo:true,ped:{numero:'',data:new Date().toLocaleDateString('pt-BR'),vendedor:p?(p.nome||p.login):'',cliente:''}},null);q('aPed').classList.add('open');q('aMod').classList.add('open');q('aDb').classList.remove('open')}
+function abrirOrdem(d,srv){Object.assign(OP,{id:null,item:null,tl:null,demo:false},JSON.parse(JSON.stringify(d)),{srv:srv||null});rab=null;if(window.BETA_PROD)BETA_PROD.fechar();q('ini').classList.add('hide');q('opv').classList.remove('hide','op-hide');abrirEditor()}
+function novaOp(){Object.assign(OP,{id:null,ped:null,item:null,mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:[],rev:0,tl:null,srv:null,demo:false});rab=null;if(window.BETA_PROD)BETA_PROD.fechar();
  q('ini').classList.add('hide');q('opv').classList.remove('hide','op-hide');q('opBu').classList.remove('op-hide');q('opEd').classList.add('op-hide');for(const b of document.querySelectorAll('.op-ed'))b.classList.add('op-hide');
  q('opT').textContent='Nova ordem de produção';q('opS').textContent='';q('opRes').innerHTML='';q('opMsg').className='smsg';q('opMsg').textContent='Digite o número do pedido no Bling.';q('opNum').value='';if(!fone())q('opNum').focus()}
 q('iOrc').onclick=()=>{q('ini').classList.add('hide');dispatchEvent(new Event('resize'))};
-q('iOp').onclick=novaOp;
-q('opBk').onclick=()=>{if(!q('opEd').classList.contains('op-hide')&&OP.ped&&!OP.id){q('opEd').classList.add('op-hide');q('opBu').classList.remove('op-hide');for(const b of document.querySelectorAll('.op-ed'))b.classList.add('op-hide');q('opT').textContent='Nova ordem de produção';q('opS').textContent='';return}inicio()};
-addEventListener('resize',()=>{if(!q('opEd').classList.contains('op-hide')){if(aba==='2d')desenha(q('op2d'),OP.seg);if(aba==='dr'&&rab===null)drIni();if(!fone()&&aba==='3d')setAba('2d')}});
-window.BETA_OP={inicio,novaOp,abrir:()=>{novaOp()},_op:OP,_conv:converte,_folha:folha,_pinta:pintaFolha};
+q('iOp').onclick=novaOp;q('iDemo').onclick=novoProjeto;
+q('opBk').onclick=()=>{if(!q('opEd').classList.contains('op-hide')&&OP.ped&&!OP.id&&!OP.demo&&!OP.srv){q('opEd').classList.add('op-hide');q('opBu').classList.remove('op-hide');for(const b of document.querySelectorAll('.op-ed'))b.classList.add('op-hide');q('opT').textContent='Nova ordem de produção';q('opS').textContent='';return}inicio()};
+addEventListener('resize',()=>{if(!q('opEd').classList.contains('op-hide')){if(aba==='2d')des2d();if(aba==='dr'&&rab===null)drIni();if(!fone()&&aba==='3d')setAba('2d')}});
+window.BETA_OP={inicio,novaOp,abrir:()=>{novaOp()},_op:OP,_conv:converte,_folha:folha,_pinta:pintaFolha,_mini:mini,_abrir:abrirOrdem,_buscar:buscarBling,projeto:novoProjeto,_ver:d=>{Object.assign(OP,{tl:null,srv:null,item:null,id:null,demo:false},JSON.parse(JSON.stringify(d)));abrirPdf()}};
 setTimeout(()=>{const c=window.BETA_CTX;if(c&&c.perfil()&&q('ini').classList.contains('hide')&&q('opv').classList.contains('hide')&&!new URLSearchParams(location.search).get('chat'))inicio()},0);
+}
+</script>
+
+<style>
+/* ===== produção: acompanhamento das ordens ===== */
+#prd{position:fixed;left:0;right:0;bottom:0;top:60px;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+#prd.hide{display:none!important}
+.pdt{flex:none;display:flex;align-items:center;gap:10px;padding:14px 18px 10px;width:min(1180px,100%);margin:0 auto;box-sizing:border-box}
+.pdt h1{margin:0;font:700 27px/1.05 'Barlow Condensed',sans-serif;color:var(--ink)}.pdt small{color:var(--mut);font-size:13.5px}
+.pdt input{margin-left:auto;width:270px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 15px Barlow,sans-serif;padding:0 14px;outline:none;box-sizing:border-box}.pdt input:focus{border-color:var(--acc)}
+.pdf3{flex:none;display:flex;gap:8px;padding:0 18px 12px;width:min(1180px,100%);margin:0 auto;box-sizing:border-box}
+.pdf3 button{flex:0 0 auto;height:42px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--mut);font:700 14.5px Barlow,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.pdf3 button i{font-style:normal;font-size:12.5px;background:var(--card);color:var(--ink);border-radius:99px;padding:3px 8px}
+.pdf3 button.on{background:var(--acc);border-color:var(--acc);color:#111}.pdf3 button.on i{background:rgba(0,0,0,.16);color:#111}
+.pdl{flex:1;overflow-y:auto;padding:2px 18px 24px;overscroll-behavior:contain}
+.pdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px;width:min(1144px,100%);margin:0 auto;align-items:start}
+.pcd{border-radius:17px;background:var(--panel);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.pcd.nv{border-color:rgba(251,196,41,.6)}
+.pcd .p1{display:flex;gap:12px}
+.pcd .des{width:112px;height:84px;border-radius:11px;background:#f4f6fa;flex:none;border:0;padding:0;cursor:pointer;overflow:hidden}
+.pcd .des svg{display:block;width:112px;height:84px}
+.pcd .p1>div{flex:1;min-width:0}.pcd .p1 b{display:block;font:700 21px/1.1 'Barlow Condensed',sans-serif;color:var(--ink)}
+.pcd .p1 p{margin:3px 0 0;font-size:14.5px;color:var(--ink);line-height:1.35}.pcd .p1 small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.pcd .tgs{display:flex;gap:6px;align-items:center;margin-bottom:5px;flex-wrap:wrap}
+.sta{font:700 12px/1 Barlow,sans-serif;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.sta.a{background:rgba(255,170,0,.13);color:#ffcf6b}.sta.p{background:rgba(94,230,255,.13);color:#5ee6ff}.sta.l{background:rgba(80,200,140,.16);color:#7ee2a8}.sta.d{background:rgba(176,150,255,.15);color:#c3b1ff}
+.p2b{display:flex;gap:8px}.p2b .ob{flex:1;padding:0 10px}
+.avs .fpn{display:block;margin:12px 0 4px;font-size:13px;color:var(--mut)}.avs .fpn input{display:block;width:100%;box-sizing:border-box;height:50px;margin-top:5px;border-radius:12px;border:1px solid var(--acc);background:var(--panel);color:var(--ink);font:700 20px Barlow,sans-serif;padding:0 14px;outline:none}.avs .fpe{min-height:20px;font-size:13.5px;color:#ff8a7a;margin-bottom:8px}
+.pcd .nop{white-space:nowrap;font:600 12.5px Barlow,sans-serif;color:var(--mut);margin-left:auto}
+.pbt{width:100%;display:flex;gap:11px;align-items:center;text-align:left;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px/1.2 Barlow,sans-serif;padding:10px 12px;cursor:pointer;min-height:54px;box-sizing:border-box}
+.pbt small{display:block;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:2px}
+.pbt .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);flex:none;display:grid;place-items:center;font-size:16px;color:transparent;box-sizing:border-box}
+.pbt.on{border-color:rgba(80,200,140,.5);background:rgba(80,200,140,.09)}.pbt.on .ck{background:#3fbf7f;border-color:#3fbf7f;color:#08160e}
+.pbt.go{background:var(--acc);border-color:var(--acc);color:#111}.pbt.go small{color:#4a3b08}.pbt.go .ck{border-color:#111}
+.pbs{display:flex;flex-direction:column;gap:8px}
+.trk{display:grid;grid-template-columns:repeat(3,1fr);position:relative}
+.trk div{text-align:center;font:600 12.5px/1.25 Barlow,sans-serif;color:var(--mut);position:relative;padding-top:29px}
+.trk div:before{content:'';position:absolute;top:0;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--card);border:2px solid var(--line);box-sizing:border-box;z-index:1}
+.trk div+div:after{content:'';position:absolute;top:10px;right:50%;width:100%;height:2px;background:var(--line)}
+.trk div.f{color:var(--ink)}.trk div.f:before{content:'✓';background:#3fbf7f;border-color:#3fbf7f;color:#08160e;font:800 13px/18px Barlow,sans-serif}.trk div.f+div.f:after{background:#3fbf7f}
+.trk small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.pvz{text-align:center;color:var(--mut);padding:44px 20px;font-size:15px;line-height:1.5}
+.chip.p{border-color:rgba(80,200,140,.55);color:#7ee2a8;background:rgba(80,200,140,.1)}.av.p{background:linear-gradient(135deg,#7ee2a8,#2f9a63)}
+.avs dl{margin:12px 0 14px;padding:4px 13px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.avs dl div{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.avs dl div:first-child{border-top:0}
+.avs dt{color:var(--mut);width:74px;flex:none}.avs dd{margin:0;font-weight:600}
+.rli .sta{flex:none}
+@media(max-width:860px){
+ #prd{top:58px}.pdt{padding:12px 14px 8px;flex-wrap:wrap}.pdt input{width:100%;margin:0}
+ .pdf3{padding:0 14px 10px;gap:6px;overflow-x:auto;scrollbar-width:none}.pdf3 button{flex:1 1 auto;padding:0 8px;justify-content:center;font-size:13.5px;gap:6px}
+ .pdl{padding:0 14px 20px}.pdg{grid-template-columns:1fr;gap:12px}
+ .opf .ob{padding:0 8px}
+}
+html.claro .sta.a{color:#8a5a00}html.claro .sta.d{color:#5b3fc4}html.claro .sta.p{color:#0a6c85}html.claro .sta.l,html.claro .chip.p{color:#1b7a48}
+</style>
+
+<div id="prd" class="hide">
+ <div class="pdt"><div><h1 id="prT">Produção</h1><small id="prS"></small></div><input id="prQ" type="search" placeholder="Buscar pedido, vendedor ou cliente" autocomplete="off"></div>
+ <div class="pdf3" id="prF"></div>
+ <div class="pdl"><div class="pdg" id="prL"></div></div>
+</div>
+
+<script>
+{
+const q=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const toast=t=>{const e=q('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3600)};
+const C=()=>window.BETA_CTX,sb=()=>C()&&C().sb(),eu=()=>C()&&C().perfil();
+const cargo=()=>{const p=eu();return !p?'':p.admin?'Administrador':p.cargo||'Vendedor'};
+const ePrd=()=>cargo()==='Produção',podeBaixa=()=>['Produção','Administrador','Supervisor'].includes(cargo());
+const qd=s=>{const d=new Date(s),h=new Date();return (d.toDateString()===h.toDateString()?'hoje':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const n4=n=>String(n).padStart(4,'0');
+let L=[],aba='a',ch=null,ok=false;
+const etapa=o=>o.tipo==='projeto'?'d':o.loja_em?'l':o.material_em?'p':'a',NOM={a:'Aguardando material',p:'Em produção',l:'Na loja',d:'Projeto'};
+const peca=o=>{const d=o.dados||{};return `${d.qtd||1} × ${o.modelo} · ${fmt(d.comp)} mm · ${d.mat||''} ${d.esp||''}`};
+async function carregar(){const s=sb();if(!s)return false;const {data,error}=await s.from('ordens').select('*').order('id',{ascending:false}).limit(300);ok=!error;if(!error)L=data||[];badge();return ok}
+const visto=()=>{try{return +localStorage.getItem('beta-op-visto')||0}catch(_){return 0}};
+const novas=()=>L.filter(o=>etapa(o)==='a').length;
+function badge(){for(const e of document.querySelectorAll('[data-m="prod"] .cnt')){const n=novas();e.textContent=n;e.style.display=n?'':'none'}}
+function cartao(o){const e=etapa(o),b=podeBaixa(),pj=e==='d',me=C().me(),meu=(me&&o.user_id===me.id)||(b&&!ePrd());
+ const mat=o.material_em?(o.compra_num?`Bling · ordem de compra nº ${esc(o.compra_num)} · ${qd(o.material_em)}`:`Marcado à mão · ${qd(o.material_em)}`):'O Bling marca sozinho quando sair a ordem de compra';
+ return `<div class="pcd${b&&e==='a'&&o.id>visto()?' nv':''}" data-o="${o.id}"><div class="p1"><button class="des" data-f="${o.id}" aria-label="Ver a folha"><svg></svg></button><div><div class="tgs"><span class="sta ${e}">${NOM[e]}</span><span class="nop">${pj?'':`OP ${n4(o.id)}${o.rev?' · rev. '+o.rev:''}`}</span></div><b>${pj?esc(o.cliente||'Sem cliente'):`Pedido ${esc(o.pedido||'sem número')}`}</b><p>${esc(peca(o))}</p><small>${esc([o.vendedor&&'Vendedor: '+o.vendedor,!pj&&o.cliente].filter(Boolean).join(' · '))}</small><small>${pj?'Feito':'Gerada'} ${qd(o.criado_em)}</small></div></div>
+ ${pj?`<div class="p2b"><button class="ob" data-g="ab">Abrir</button><button class="ob ouro" data-g="vp">Virou pedido</button></div>`:b?`<div class="pbs"><button class="pbt${o.material_em?' on':''}" data-k="material"><span class="ck">✓</span><span>Material solicitado<small>${mat}</small></span></button><button class="pbt${o.loja_em?' on':o.material_em?' go':''}" data-k="loja"><span class="ck">✓</span><span>${o.loja_em?'Pronto, está na loja':'Chegou na loja'}<small>${o.loja_em?'Baixa dada '+qd(o.loja_em)+' · vendedor avisado':'Toque quando a peça estiver na loja'}</small></span></button></div>`
+ :`<div class="trk"><div class="f">Ordem gerada<small>${qd(o.criado_em)}</small></div><div class="${o.material_em?'f':''}">Material solicitado<small>${o.material_em?qd(o.material_em):'aguardando'}</small></div><div class="${o.loja_em?'f':''}">Na loja<small>${o.loja_em?qd(o.loja_em):o.material_em?'em produção':'—'}</small></div></div>`}${e==='a'&&meu?'<div class="p2b"><button class="ob" data-g="ab">Editar ordem</button></div>':''}</div>`}
+function render(){const t=q('prQ').value.trim().toLowerCase(),b=podeBaixa();
+ q('prT').textContent=b?'Produção':'Minhas ordens';q('prS').textContent=b?'Ordens que os vendedores geraram':'Acompanhe onde está o seu material';
+ const c={a:0,p:0,l:0,d:0};L.forEach(o=>c[etapa(o)]++);
+ q('prF').innerHTML=[['a',b?'Novas':'Aguardando'],['p','Em produção'],['l','Na loja']].concat(ePrd()?[]:[['d','Projetos']]).map(([k,n])=>`<button data-e="${k}" class="${!t&&k===aba?'on':''}">${n}<i>${c[k]}</i></button>`).join('');
+ const M=L.filter(o=>t?[o.pedido,o.vendedor,o.cliente,o.modelo,n4(o.id)].join(' ').toLowerCase().includes(t):etapa(o)===aba);
+ q('prL').innerHTML=M.map(cartao).join('');q('prL').style.display=M.length?'':'block';
+ if(!M.length)q('prL').innerHTML=`<p class="pvz">${!ok?'As ordens ainda não carregaram.<br>Confira a internet e abra de novo.':t?'Nenhuma ordem com essa busca.':aba==='a'?'Nenhuma ordem esperando material.':aba==='d'?'Nenhum projeto para cliente ainda.':aba==='p'?'Nenhuma ordem em produção agora.':'Nenhuma ordem na loja ainda.'}</p>`;
+ for(const e of q('prL').querySelectorAll('.pcd')){const o=L.find(x=>String(x.id)===e.dataset.o);try{BETA_OP._mini(e.querySelector('.des svg'),o.dados)}catch(_){}}}
+async function abrir(k){for(const i of ['ini','opv'])q(i).classList.add('hide');q('prd').classList.remove('hide');if(k)aba=k;q('prQ').value='';render();await carregar();render();
+ try{const m=Math.max(0,...L.map(o=>o.id));setTimeout(()=>localStorage.setItem('beta-op-visto',m),1500)}catch(_){}
+ compras()}
+/* confere no Bling se já saiu ordem de compra: ao abrir e a cada 5 minutos com o app na tela */
+function compras(){const s=sb();if(!s||!s.functions||document.visibilityState!=='visible'||!eu())return;
+ s.functions.invoke('bling-pedido',{body:{acao:'compras'}}).then(async r=>{if(r&&r.data&&r.data.marcadas){await carregar();if(!q('prd').classList.contains('hide'))render()}}).catch(()=>{})}
+setInterval(compras,5*60*1000);
+q('prF').onclick=e=>{const b=e.target.closest('[data-e]');if(b){aba=b.dataset.e;q('prQ').value='';render()}};
+q('prQ').oninput=render;
+q('prL').onclick=async e=>{const f=e.target.closest('[data-f]'),k=e.target.closest('[data-k]'),g=e.target.closest('[data-g]');
+ if(g){const o=L.find(x=>String(x.id)===g.closest('[data-o]').dataset.o);if(g.dataset.g==='ab')BETA_OP._abrir({...o.dados,rev:o.rev,demo:o.tipo==='projeto'},o.id);else{BETA_OP._abrir({...o.dados,rev:0,demo:true},o.id);virou()}return}
+ if(f){const o=L.find(x=>String(x.id)===f.dataset.f);BETA_OP._ver({...o.dados,rev:o.rev,demo:o.tipo==='projeto'});return}
+ if(!k||k.disabled)return;const o=L.find(x=>String(x.id)===k.closest('[data-o]').dataset.o),et=k.dataset.k,on=!o[et+'_em'];
+ if(!on&&!confirm(et==='loja'?'Desfazer a baixa? A ordem volta para “em produção”.':'Desmarcar o material solicitado?'))return;
+ k.disabled=true;const {data,error}=await sb().rpc('op_marcar',{p_id:o.id,p_etapa:et,p_on:on});k.disabled=false;
+ if(error){toast('Não deu: '+error.message);return}
+ if(data)Object.assign(o,Array.isArray(data)?data[0]:data);badge();render();
+ toast(et==='loja'?(on?`Baixa dada. ${o.vendedor||'O vendedor'} vai ser avisado.`:'Baixa desfeita.'):(on?'Material marcado como solicitado.':'Desmarcado.'))};
+/* aviso na tela */
+function aviso(o,tipo){if(document.querySelector('.ovl.on'))return toast(tipo==='nova'?`Nova ordem de produção · pedido ${o.pedido||''}`:`Pedido ${o.pedido||''}: material na loja`);
+ const nv=tipo==='nova';
+ q('avBox').innerHTML=`<div class="w"><div class="av sm p" style="font-size:19px">${nv?'🔔':'✓'}</div><div><b>${nv?'Nova ordem de produção':'Seu material está na loja'}</b><small>OP ${n4(o.id)} · ${qd(nv?o.criado_em:o.loja_em)}</small></div></div>
+  <dl><div><dt>Pedido</dt><dd>${esc(o.pedido||'sem número')}</dd></div><div><dt>Vendedor</dt><dd>${esc(o.vendedor||'')}</dd></div><div><dt>Peça</dt><dd>${esc(peca(o))}</dd></div></dl><div class="ac"><button class="b" data-close>Depois</button><button class="b g" id="avGo">Ver ordem</button></div>`;
+ q('avGo').onclick=()=>{UI.close('dAviso');abrir(etapa(o))};UI.open('dAviso')}
+async function chegou(p){const o=p.new;if(!o||!o.id)return;if(o.tipo==='projeto'&&ePrd())return;const i=L.findIndex(x=>x.id===o.id),a=i>=0?L[i]:null,me=C().me();
+ if(i>=0)L[i]=o;else L.unshift(o);badge();if(!q('prd').classList.contains('hide'))render();
+ if(!a&&ePrd())aviso(o,'nova');
+ if(o.loja_em&&!(a&&a.loja_em)&&me&&!podeBaixa()&&(o.user_id===me.id||minha(o)))aviso(o,'loja')}
+const minha=o=>{const n=String((eu()||{}).nome||'').trim().toLowerCase();return !!n&&n===String(o.vendedor||'').trim().toLowerCase()};
+/* enviar a ordem */
+function rotulo(){const o=BETA_OP._op;for(const id of ['opEnv','opEnv2'])q(id).textContent=o.demo?'Virou pedido':o.srv?'Atualizar ordem':'Gerar ordem';for(const id of ['opSv','opSv2'])q(id).classList.toggle('op-hide',!o.demo)}
+/* projeto para o cliente: fica salvo, mas a produção não vê */
+const limpo=o=>{const d=JSON.parse(JSON.stringify(o));for(const k of ['srv','id','demo','item'])delete d[k];if(d.ped)delete d.ped.itens;return d};
+async function salvarProjeto(){const o=BETA_OP._op,s=sb(),p=o.ped||{};if(!s){toast('Sem conexão com o servidor.');return false}
+ const r={tipo:'projeto',pedido:'',vendedor:p.vendedor||eu().nome||eu().login,cliente:p.cliente||'',modelo:o.mod,dados:limpo(o),rev:0};
+ const {data,error}=o.srv?await s.from('ordens').update(r).eq('id',o.srv).select().single():await s.from('ordens').insert({...r,user_id:C().me().id}).select().single();
+ if(error){toast('Não salvou: '+error.message);return false}if(data){o.srv=data.id;const i=L.findIndex(x=>x.id===data.id);if(i>=0)L[i]=data;else L.unshift(data)}toast('Projeto salvo.');return true}
+/* o cliente fechou: pede o número do pedido e transforma em ordem */
+function virou(){const o=BETA_OP._op;
+ q('avBox').innerHTML=`<div class="w"><div class="av sm p" style="font-size:19px">✓</div><div><b>O cliente fechou?</b><small>O mesmo desenho vira ordem de produção</small></div></div><label class="fpn">Número do pedido no Bling<input id="vpN" inputmode="numeric" autocomplete="off"></label><div class="fpe" id="vpE"></div><div class="ac"><button class="b" data-close>Ainda não</button><button class="b g" id="avGo">Gerar ordem</button></div>`;
+ UI.open('dAviso');setTimeout(()=>q('vpN').focus(),60);
+ q('avGo').onclick=async()=>{const n=q('vpN').value.replace(/\D/g,'');if(!n){q('vpE').textContent='Digite o número do pedido.';return}
+  q('avGo').disabled=true;let b=null;try{b=await BETA_OP._buscar(n)}catch(e){if(/não encontrado/.test(e.message)){q('vpE').textContent=e.message;q('avGo').disabled=false;return}}
+  o.ped=b?{...b}:{...(o.ped||{}),numero:n};if(b)delete o.ped.itens;const era=o.demo;o.demo=false;UI.close('dAviso');
+  if(await enviar(true))BETA_OP._abrir({...o},o.srv);else{o.demo=era;rotulo()}}}
+async function enviar(conv){const o=BETA_OP._op,s=sb(),p=o.ped||{};if(o.demo){virou();return}if(!s){toast('Sem conexão com o servidor.');return}
+ if(!String(p.numero||'').trim()){toast('Coloque o número do pedido antes de gerar a ordem.');q('aPed').classList.add('open');const f=q('fPed');if(f)f.focus();return}
+ for(const id of ['opEnv','opEnv2'])q(id).disabled=true;
+ const vp=conv===true,novo=!o.srv;if(vp)o.rev=0;else if(!novo)o.rev=(+o.rev||0)+1;
+ const d=limpo(o);
+ const r={tipo:'ordem',pedido:String(p.numero).trim(),vendedor:p.vendedor||eu().nome||eu().login,cliente:p.cliente||'',modelo:o.mod,dados:d,rev:+o.rev||0};
+ const {data,error}=novo?await s.from('ordens').insert({...r,user_id:C().me().id}).select().single():await s.from('ordens').update(r).eq('id',o.srv).select().single();
+ for(const id of ['opEnv','opEnv2'])q(id).disabled=false;
+ if(error){if(!novo&&!vp)o.rev--;toast(/relation|schema cache/.test(error.message)?'Falta rodar o SQL da produção no Supabase.':'Não deu para gerar: '+error.message);return}
+ if(novo&&data)o.srv=data.id;rotulo();if(data){const i=L.findIndex(x=>x.id===data.id);if(i>=0)L[i]=data;else L.unshift(data)}
+ toast(novo||vp?`Ordem OP ${n4(o.srv)} gerada. A produção foi avisada.`:`Ordem atualizada (rev. ${o.rev}).`);return true}
+for(const [id,pai,cl] of [['opEnv','.opbar','ob ouro op-ed op-hide'],['opEnv2','.opf','ob ouro']]){const b=document.createElement('button');b.id=id;b.className=cl;b.onclick=enviar;document.querySelector('#opv '+pai).append(b)}
+q('opPdf').classList.remove('ouro');q('opPdf2').classList.remove('ouro');q('opPdf').textContent=q('opPdf2').textContent='Ver PDF';
+addEventListener('beta-op-editor',rotulo);
+/* início: a produção cai direto no painel; os outros veem a situação das últimas ordens */
+function inicio(){if(ePrd()){abrir('a');return true}q('prd').classList.add('hide');
+ carregar().then(v=>{if(!v||!L.length||q('ini').classList.contains('hide'))return;q('iRl').classList.remove('op-hide');q('iRl').textContent='Últimas ordens e projetos';
+  q('iRec').innerHTML=L.slice(0,5).map(o=>`<button class="rli" data-pr="${etapa(o)}">${o.tipo==='projeto'?'':`<i>OP ${n4(o.id)}</i>`}<span>${o.tipo==='projeto'?esc(o.cliente||'Sem cliente'):'Pedido '+esc(o.pedido)} · ${esc(o.modelo)}</span><span class="sta ${etapa(o)}">${NOM[etapa(o)]}</span></button>`).join('')});return false}
+q('iRec').addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(b)abrir(b.dataset.pr)});
+function ligar(){const s=sb();if(!s||ch||!s.channel)return;ch=s.channel('beta-ordens').on('postgres_changes',{event:'*',schema:'public',table:'ordens'},chegou).subscribe();setTimeout(compras,4000);
+ const e=new URLSearchParams(location.search).get('ordem');if(e){history.replaceState(null,'',location.pathname);setTimeout(()=>abrir(e==='l'?'l':'a'),50)}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.ordem&&eu())abrir(e.data.ordem==='l'?'l':'a')});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&eu()&&await carregar()&&!q('prd').classList.contains('hide'))render()});
+window.BETA_PROD={salvarProjeto,inicio,abrir,ligar,novas,fechar:()=>q('prd').classList.add('hide'),_chegou:chegou};
+setTimeout(()=>{if(eu()){ligar();if(!new URLSearchParams(location.search).get('chat'))BETA_OP.inicio()}},0);
 }
 </script>
 
