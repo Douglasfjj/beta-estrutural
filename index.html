@@ -1342,7 +1342,7 @@ $('mBody').addEventListener('click',async e=>{const b=e.target.closest('[data-m]
  if(m==='cfg'){config();open('dCfg')}
  if(m==='conta'){conta();open('dConta')}
  if(m==='pedir')pedir();
- if(m==='sair'){await pushSair();await sb.auth.signOut();location.reload()}});
+ if(m==='sair'){await pushSair();await sb.auth.signOut({scope:'local'});location.reload()}});
 async function pedir(){const {error}=await sb.rpc('pedir_senha',{p_login:perfil.login});
  if(error){toast('Não deu: '+erro(error));return}toast('Pedido enviado. O administrador vai definir uma senha nova.');await contar();menu()}
 
@@ -1640,7 +1640,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 (async()=>{
  if(!window.supabase){msg('Sem conexão com o servidor. Confira a internet e recarregue a página.');return}
  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
- try{if(localStorage.getItem('beta-temp')&&!sessionStorage.getItem('beta-viva')){localStorage.removeItem('beta-temp');await sb.auth.signOut()}}catch(_){}
+ try{if(localStorage.getItem('beta-temp')&&!sessionStorage.getItem('beta-viva')){localStorage.removeItem('beta-temp');await sb.auth.signOut({scope:'local'})}}catch(_){}
  const {data}=await sb.auth.getSession();
  if(data.session)await entrar(data.session.user);else $('aU').focus();
 })();
@@ -2149,7 +2149,11 @@ async function buscarBling(n){
  if(window.BETA_OP_FAKE)return window.BETA_OP_FAKE(n);
  const c=window.BETA_CTX;if(!c||!c.sb())throw new Error('sem conexão');
  const {data,error}=await c.sb().functions.invoke('bling-pedido',{body:{numero:n}});
- if(error)throw new Error('O Bling ainda não está ligado ao app.');if(!data||data.erro)throw Object.assign(new Error(data&&data.erro||'Pedido não encontrado.'),{bloq:!!(data&&data.bloqueado)});return data}
+ if(error){let m='';const r=error.context,s=r&&r.status;try{m=(await r.json()).erro||''}catch(_){}
+  if(s===401)throw Object.assign(new Error('Seu login venceu. Toque em Sair no menu e entre no app de novo.'),{bloq:true});
+  if(s===403&&m)throw Object.assign(new Error(m),{bloq:true});
+  throw new Error('Não deu para falar com o Bling agora. Tente de novo.')}
+ if(!data||data.erro)throw Object.assign(new Error(data&&data.erro||'Pedido não encontrado.'),{bloq:!!(data&&data.bloqueado)});return data}
 q('opGo').onclick=async()=>{const n=q('opNum').value.trim();if(!n){q('opNum').focus();return}
  const m=q('opMsg');m.className='smsg';m.textContent='Buscando no Bling…';q('opRes').innerHTML='';
  try{const p=await buscarBling(n);OP.ped=p;m.className='smsg osim';m.textContent='✓ Pedido encontrado no Bling';
