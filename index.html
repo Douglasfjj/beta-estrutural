@@ -1905,14 +1905,26 @@ const NUC=['EPS (isopor)','PU','PIR','Lã de rocha'];
 const isT=()=>!!TELHA[OP.mod];
 const tl=()=>OP.tl||(OP.tl={...TL0});
 /* telha: vários tamanhos na mesma ordem. comp = o maior, qtd = o total de peças */
-const tam=()=>OP.tam&&OP.tam.length?OP.tam:(OP.tam=[{c:+OP.comp||6000,q:+OP.qtd||1}]);
+/* medidas escritas no pedido: "10 X 4.400", "08 TELHAS X 9,50 MT", "5 TELHAS DE 3M", "12 x 1,2000" */
+const emM=u=>/^(m|mt|mts|ml|m2|m²|metros?)\.?$/i.test(String(u||'').trim());
+const paraMm=(s,u)=>{s=s.replace(/[.,]+$/,'');const v=s.includes(',')?parseFloat(s.replace(/\./g,'').replace(',','.')):/^\d{1,2}\.\d{3}$/.test(s)?+s.replace('.',''):parseFloat(s);u=(u||'').toLowerCase();
+ const r=u==='cm'?v*10:v<=20?v*1000:v;return r>=500&&r<=20000?Math.round(r):0};
+function medidas(t){const R=[];for(const m of String(t||'').matchAll(/(?<!\d)(?<!\d[.,\/])(\d{1,4})\s*(?:(?:telhas?|pe[cç]as?|p[cç]s?|und?|folhas?)\b[^\d\n]{0,30}|[x×*]\s*)(\d[\d.,]*)\s*(mm|cm|metros?|mts?|m)?(?![a-z\d])(?!\s*[x×*]\s*\d)/gi)){const c=paraMm(m[2],m[3]);if(+m[1]>0&&c)R.push({c,q:+m[1]})}return R}
+const somaM=L=>L.reduce((s,x)=>s+x.c*x.q,0)/1000;
+/* acha as medidas deste item: primeiro as que fecham com o total do pedido */
+function acharTam(it,itens,obs){const Q=+it.qtd||0,D=medidas(it.desc),O=medidas(obs),ok=L=>L.length>0&&(Math.abs(somaM(L)-Q)<.06||(!emM(it.un)&&L.reduce((s,x)=>s+x.q,0)===Q));
+ if(ok(D))return D;if(ok(O))return O;for(let n=O.length-1;n>0;n--)for(let i=0;i+n<=O.length;i++)if(ok(O.slice(i,i+n)))return O.slice(i,i+n);
+ if(D.length)return D;return itens.filter(x=>/^\s*telha|sandu/i.test(x.desc)&&!/^\s*paraf/i.test(x.desc)).length<2?O:[]}
+const juntaTam=L=>{const J=[];for(const x of L){const y=J.find(z=>z.c===x.c);if(y)y.q+=x.q;else J.push({...x})}return J};
+const mt2=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const tam=()=>OP.tam&&OP.tam.length?OP.tam:(OP.tam=[{c:+OP.comp||0,q:+OP.qtd||1}]);
 const soma=()=>{OP.comp=Math.max(...tam().map(x=>x.c));OP.qtd=tam().reduce((s,x)=>s+x.q,0)};
 const varios=()=>isT()&&tam().length>1;
 const metros=()=>tam().reduce((s,x)=>s+x.c*x.q,0)/1000;
 const areaT=()=>tl().lu*metros()/1000;
 const OP={id:null,ped:null,item:null,mod:'Calha',mat:'Galvanizada',esp:'0,50',comp:3000,qtd:1,obs:'',seg:[],rev:0,tl:null,tam:null,srv:null,demo:false};
-/* comprimento de saída: calha, rufo e pingadeira 3 m · perfil 6 m · degrau é livre, o vendedor coloca */
-const padrao=m=>/^Degrau/.test(m)?0:/^(Perfil|Cantoneira|Telha)/.test(m)?6000:3000;
+/* comprimento de saída: calha, rufo e pingadeira 3 m · perfil 6 m · telha e degrau não têm padrão: vem do pedido ou o vendedor coloca */
+const padrao=m=>/^(Degrau|Telha)/.test(m)?0:/^(Perfil|Cantoneira)/.test(m)?6000:3000;
 /* degrau: chapa lisa ou xadrez */
 const isD=()=>/^Degrau/.test(OP.mod),xad=()=>isD()&&OP.sup!=='Lisa',matT=()=>OP.mat+(isD()?xad()?' xadrez':' lisa':'');
 let nXa=0,texX=null;
@@ -1925,7 +1937,7 @@ const chapaPad=()=>{if(!espx)OP.esp=isD()?'3,00':'0,50';if(!matx)OP.mat=isD()?PR
 let cfx=false; /* true = comprimento veio do pedido ou foi digitado: trocar o modelo não mexe nele */
 const compT=()=>+OP.comp>0?fmt(OP.comp)+' mm':'a definir';
 const poeComp=()=>{q('opComp').value=+OP.comp>0?fmt(OP.comp):''};
-function semComp(){if(+OP.comp>0)return false;toast('Coloque o comprimento da peça antes de continuar.');q('aCh').classList.add('open');q('opComp').focus();return true}
+function semComp(){const i=isT()?tam().findIndex(x=>!(x.c>0)):-1;if(isT()?i<0:+OP.comp>0)return false;toast(isT()?'Coloque a quantidade e o comprimento das telhas antes de continuar.':'Coloque o comprimento da peça antes de continuar.');q('aCh').classList.add('open');const f=isT()?q('opTam').querySelector(`[data-i="${i}"] [data-f="c"]`):q('opComp');if(f)f.focus();return true}
 const fromMod=m=>MODS[m].map(r=>({mm:r[0],ang:r[1]||90,d:r[2]||'d'}));
 const ndob=()=>Math.max(0,OP.seg.length-1);
 const desenv=()=>OP.seg.reduce((s,x)=>s+(+x.mm||0),0);
@@ -1995,7 +2007,7 @@ function isoT(svg,o){o=Object.assign({W:600,H:490,pad:52,leg:true,fs:16},o||{});
  /* cota paralela à aresta, do lado de baixo */
  const cota=(a,b,d,s,fs)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,e=[(b[0]-a[0])/L,(b[1]-a[1])/L],q=[-e[1],e[0]],P=(p,v)=>[p[0]+q[0]*v,p[1]+q[1]*v];for(const p of [a,b])ln(P(p,5),P(p,d+5));ln(P(a,d),P(b,d),seta);
   const h=P([(a[0]+b[0])/2,(a[1]+b[1])/2],d+fs+3);tx(h[0],h[1],s,{'font-size':fs,transform:`rotate(${Math.atan2(e[1],e[0])*180/Math.PI} ${h[0]} ${h[1]})`})};
- cota(G[0],G[m],20,`largura útil ${fmt(t.lu)} mm`,o.fs);cota(G[m],GB[m],20,varios()?`${tam().length} comprimentos`:fmt(OP.comp)+' mm',o.fs+1);
+ cota(G[0],G[m],20,`largura útil ${fmt(t.lu)} mm`,o.fs);cota(G[m],GB[m],20,varios()?`${tam().length} comprimentos`:compT(),o.fs+1);
  const xl=Math.min(F[0][0],G[0][0])-13;ln([xl,F[0][1]],[xl,G[0][1]],seta);ln([xl-5,F[0][1]],[F[0][0]-3,F[0][1]]);ln([xl-5,G[0][1]],[G[0][0]-3,G[0][1]]);tx(xl-8,(F[0][1]+G[0][1])/2+5,t.en+' mm',{'text-anchor':'end'});
  /* encaixe: chamada na aba, com o texto na parte livre de cima */
  const ap=T((c[z-1][0]+c[z][0])/2,c[z][1],Z*.55),at=[Math.min(o.W-62,ap[0]+34),Math.max(20,Math.min(...FB.map(p=>p[1]))-20)];
@@ -2069,16 +2081,17 @@ function resumoTopo(){
  if(OP.demo){q('opT').textContent='Projeto · '+OP.mod;q('opS').textContent=(OP.ped&&OP.ped.cliente)||'Para mostrar ao cliente';const s=q('aPed').querySelector('button span');if(s)s.textContent=(OP.ped&&OP.ped.cliente)||'opcional'}
  else{q('opT').textContent=(OP.ped&&OP.ped.numero?`Pedido ${OP.ped.numero} · `:'')+OP.mod;q('opS').textContent=OP.ped?`${OP.ped.vendedor||''}${OP.ped.cliente?' · '+OP.ped.cliente:''}`:'Ordem preenchida à mão'}}
 function conf(){const it=OP.item?OP.item.desc:'',W=[];
- if(!(+OP.comp>0))W.push(['wa',/^Degrau/.test(OP.mod)?'Degrau tem tamanho livre: coloque o comprimento em “Chapa”.':'Falta o comprimento: coloque em “Chapa”.']);
+ if(!(+OP.comp>0))W.push(['wa',isT()?(OP.item?'Não achei o tamanho das telhas no pedido. ':'')+'Coloque a quantidade e o comprimento em “Chapa e tamanhos”.':/^Degrau/.test(OP.mod)?'Degrau tem tamanho livre: coloque o comprimento em “Chapa”.':'Falta o comprimento: coloque em “Chapa”.']);
  const m=[...it.matchAll(/(\d+(?:[.,]\d+)?)\s*(cm|mm)\b/gi)].find(x=>parseFloat(x[1].replace(',','.'))*(x[2].toLowerCase()==='cm'?10:1)>=10); /* menos de 10 mm é espessura */
- if(m){const v=parseFloat(m[1].replace(',','.'))*(m[2].toLowerCase()==='cm'?10:1);W.push((isT()?[{mm:tl().en},{mm:tl().lu}]:OP.seg).some(s=>Math.abs(s.mm-v)<.6)?['osim',`A medida do pedido (${m[0]}) está no desenho.`]:['wa',`No pedido está “${m[0]}”, mas nenhum trecho tem ${fmt(v)} mm. Confere.`])}
- const c=it.match(/(\d+(?:[.,]\d+)?)\s*m\b/);if(c&&+OP.comp>0){const v=parseFloat(c[1].replace(',','.'))*1000;W.push((isT()?tam().some(x=>Math.abs(x.c-v)<1):Math.abs(v-OP.comp)<1)?['osim',`Comprimento ${fmt(v)} mm bate com o pedido.`]:['wa',`No pedido está ${c[0]} de comprimento, aqui está ${fmt(OP.comp)} mm.`])}
- if(OP.item&&OP.item.qtd){W.push(+OP.item.qtd===+OP.qtd?['osim',`Quantidade ${OP.qtd} peças bate com o pedido.`]:['wa',`No pedido são ${OP.item.qtd} peças, aqui está ${OP.qtd}.`])}
+ if(m){const v=parseFloat(m[1].replace(',','.'))*(m[2].toLowerCase()==='cm'?10:1);W.push((isT()?[{mm:tl().en},{mm:tl().lu},...tam().map(x=>({mm:x.c}))]:OP.seg.concat({mm:+OP.comp})).some(s=>Math.abs(s.mm-v)<.6)?['osim',`A medida do pedido (${m[0]}) está no desenho.`]:['wa',`No pedido está “${m[0]}”, mas nenhum trecho tem ${fmt(v)} mm. Confere.`])}
+ const c=it.match(/(\d+(?:[.,]\d+)?)\s*m\b/i);if(c&&+OP.comp>0){const v=parseFloat(c[1].replace(',','.'))*1000;W.push((isT()?tam().some(x=>Math.abs(x.c-v)<1):Math.abs(v-OP.comp)<1)?['osim',`Comprimento ${fmt(v)} mm bate com o pedido.`]:['wa',`No pedido está ${c[0]} de comprimento, aqui está ${fmt(OP.comp)} mm.`])}
+ if(OP.item&&OP.item.qtd&&(emM(OP.item.un)||(isT()&&Math.abs(metros()-OP.item.qtd)<.06))){if(+OP.comp>0){const M=isT()?metros():OP.comp*OP.qtd/1000,p=+OP.item.qtd;W.push(Math.abs(M-p)<.06?['osim',`${OP.qtd} ${isT()?'telha':'peça'}${+OP.qtd===1?'':'s'} = ${mt2(M)} m, igual ao pedido.`]:['wa',`No pedido são ${mt2(p)} metros, aqui está dando ${mt2(M)} m. Confere quantidade e tamanho.`])}else W.push(['wa',`No pedido são ${mt2(+OP.item.qtd)} metros no total.`])}
+ else if(OP.item&&OP.item.qtd){W.push(+OP.item.qtd===+OP.qtd?['osim',`Quantidade ${OP.qtd} peças bate com o pedido.`]:['wa',`No pedido são ${OP.item.qtd} peças, aqui está ${OP.qtd}.`])}
  const e=it.match(/(\d[.,]\d{2})/);if(e&&e[1].replace('.',',')!==OP.esp)W.push(['wa',`No pedido a chapa é ${e[1]}, aqui está ${OP.esp}.`]);
  return W}
 function info(){const W=conf(),D=desenv(),tot=D*(+OP.comp||0)*(+OP.qtd||0)/1e6;
  const wl=W.map(w=>`<div class="cf ${w[0]}">${w[0]==='osim'?'✓':'⚠'} <span>${esc(w[1])}</span></div>`);
- if(isT()){const t=tl(),l=legT();q('opInfo').innerHTML=`<div class="dvb"><small>Área total de telha</small><b>${fmt(areaT())} m²</b></div><div>${[['Em cima',l[0]],['Isolante',`${t.nuc} ${t.en} mm`],['Embaixo',l[2].replace(/^Embaixo: /,'')],['Largura útil',fmt(t.lu)+' mm'],...(varios()?tam().map((x,i)=>[i?'':'Tamanhos',`${x.q} × ${fmt(x.c)} mm`]):[['Comprimento',fmt(OP.comp)+' mm']]),['Quantidade',OP.qtd+' peça'+(+OP.qtd===1?'':'s')]].map(r=>`<div class="kv"><span>${r[0]}</span><b style="text-align:right">${esc(r[1])}</b></div>`).join('')}</div>${wl.join('')}`;
+ if(isT()){const t=tl(),l=legT();q('opInfo').innerHTML=`<div class="dvb"><small>Área total de telha</small><b>${fmt(areaT())} m²</b></div><div>${[['Em cima',l[0]],['Isolante',`${t.nuc} ${t.en} mm`],['Embaixo',l[2].replace(/^Embaixo: /,'')],['Largura útil',fmt(t.lu)+' mm'],...(varios()?tam().map((x,i)=>[i?'':'Tamanhos',`${x.q} × ${fmt(x.c)} mm`]):[['Comprimento',compT()]]),['Quantidade',OP.qtd+' peça'+(+OP.qtd===1?'':'s')]].map(r=>`<div class="kv"><span>${r[0]}</span><b style="text-align:right">${esc(r[1])}</b></div>`).join('')}</div>${wl.join('')}`;
   q('opMini').innerHTML=`<div class="dvb" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><small style="font-size:13px">Área total de telha</small><b style="font-size:24px">${fmt(areaT())} m²</b></div>${wl.filter((_,i)=>W[i][0]==='wa').join('')}`;return}
  const h=`<div class="dvb"><small>Corte da chapa (desenvolvimento)</small><b>${fmt(D)} mm</b></div>
   <div><div class="kv"><span>Dobras</span><b>${ndob()}${OP.seg.length>1&&OP.seg.slice(0,-1).every(s=>s.ang===90)?' × 90°':''}</b></div><div class="kv"><span>Chapa</span><b style="text-align:right">${esc(matT())} ${nomeCh(OP.esp)}</b></div><div class="kv"><span>Comprimento</span><b>${compT()}</b></div><div class="kv"><span>Quantidade</span><b>${OP.qtd} peça${+OP.qtd===1?'':'s'}</b></div><div class="kv"><span>Chapa total</span><b>${fmt(tot)} m²</b></div></div>
@@ -2093,7 +2106,7 @@ function segRows(){
   ${i<N-1?`<div class="dbr"><select data-f="ang" aria-label="Ângulo da dobra">${[...new Set(ANG.concat([s.ang]))].map(a=>`<option${a===s.ang?' selected':''} value="${a}">${a}°</option>`).join('')}<option value="x">outro…</option></select><div class="tg2"><button data-d="d" class="${s.d==='d'?'on':''}">p/ dentro</button><button data-d="f" class="${s.d==='f'?'on':''}">p/ fora</button></div></div>`:`<span class="fim">fim da peça</span>`}</div>`).join(''):'<p class="smsg" style="margin:0">Sem dobras ainda. Escolha um modelo ou faça o desenho livre.</p>')+
   `<div class="sga"><button data-a="add">+ Trecho</button>${N?'<button data-a="rm">− Último</button><button data-a="inv">⇄ Inverter</button>':''}</div>`}
 function tamRows(){const T=isT();q('opTam').classList.toggle('op-hide',!T);for(const e of document.querySelectorAll('#aCh .umt'))e.classList.toggle('op-hide',T);if(!T)return;
- q('opTam').innerHTML=`<div class="tmr h"><span>Quant.</span><i></i><span>Comprimento</span><i></i></div>`+tam().map((x,i)=>`<div class="tmr" data-i="${i}"><label><input data-f="q" inputmode="numeric" autocomplete="off" aria-label="Quantidade" value="${x.q}"></label>×<label><input data-f="c" inputmode="numeric" autocomplete="off" aria-label="Comprimento em mm" value="${fmt(x.c)}"><small>mm</small></label><button data-x aria-label="Tirar este tamanho"${tam().length<2?' disabled':''}>×</button></div>`).join('')+(tam().length<20?'<div class="sga"><button data-mais>+ Outro tamanho</button></div>':'')+'<div class="tmt" id="opTmt"></div>';tamTot()}
+ q('opTam').innerHTML=`<div class="tmr h"><span>Quant.</span><i></i><span>Comprimento</span><i></i></div>`+tam().map((x,i)=>`<div class="tmr" data-i="${i}"><label><input data-f="q" inputmode="numeric" autocomplete="off" aria-label="Quantidade" value="${x.q}"></label>×<label><input data-f="c" inputmode="numeric" autocomplete="off" aria-label="Comprimento em mm" value="${x.c>0?fmt(x.c):''}"><small>mm</small></label><button data-x aria-label="Tirar este tamanho"${tam().length<2?' disabled':''}>×</button></div>`).join('')+(tam().length<20?'<div class="sga"><button data-mais>+ Outro tamanho</button></div>':'')+'<div class="tmt" id="opTmt"></div>';tamTot()}
 function tamTot(){const e=q('opTmt');if(e)e.innerHTML=`Total: <b>${OP.qtd} peça${OP.qtd===1?'':'s'}</b> · <b>${fmt(metros())} m</b> · <b>${fmt(areaT())} m²</b>`}
 q('opTam').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const f=e.target.dataset.f,v=f==='q'?parseInt(e.target.value,10):parseFloat(e.target.value.replace(/\./g,'').replace(',','.'));if(v>0){if(f==='c')cfx=true;tam()[+r.dataset.i][f]=v;soma();tudo(false);tamTot()}});
 q('opTam').addEventListener('change',tamRows);
@@ -2120,7 +2133,7 @@ function pedBox(){const p=OP.ped;
  if(OP.demo){q('aPed').querySelector('button').innerHTML=`<b>Cliente</b><span>${esc(p&&p.cliente||'opcional')}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
   q('opPedBox').innerHTML=`<div class="fg"><label style="grid-column:1/-1">Nome do cliente<input id="fCli" maxlength="80" value="${esc(p&&p.cliente||'')}"></label><label>Vendedor<input id="fVen" value="${esc(p&&p.vendedor||'')}"></label><label>Data<input id="fDat" value="${esc(p&&p.data||'')}"></label></div>`;
   for(const [id,k] of [['fDat','data'],['fVen','vendedor'],['fCli','cliente']])q(id).oninput=e=>{OP.ped=OP.ped||{};OP.ped[k]=e.target.value;resumoTopo()};return}q('aPed').querySelector('button').innerHTML=`<b>Pedido</b><span>${p?esc(`${p.numero} · ${p.vendedor||''}`):'à mão'}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
- q('opPedBox').innerHTML=`<div class="fg"><label>Nº do pedido<input id="fPed" value="${esc(p?p.numero:'')}"></label><label>Data<input id="fDat" value="${esc(p?p.data:new Date().toLocaleDateString('pt-BR'))}"></label><label>Vendedor<input id="fVen" value="${esc(p?p.vendedor:'')}"></label><label>Cliente<input id="fCli" value="${esc(p?p.cliente:'')}"></label></div>${OP.item?`<div class="oobs">Item: ${esc(OP.item.qtd+' × '+OP.item.desc)}</div>`:''}`;
+ q('opPedBox').innerHTML=`<div class="fg"><label>Nº do pedido<input id="fPed" value="${esc(p?p.numero:'')}"></label><label>Data<input id="fDat" value="${esc(p?p.data:new Date().toLocaleDateString('pt-BR'))}"></label><label>Vendedor<input id="fVen" value="${esc(p?p.vendedor:'')}"></label><label>Cliente<input id="fCli" value="${esc(p?p.cliente:'')}"></label></div>${OP.item?`<div class="oobs">Item: ${esc(OP.item.qtd+(emM(OP.item.un)?' m · ':' × ')+OP.item.desc)}</div>`:''}`;
  for(const [id,k] of [['fPed','numero'],['fDat','data'],['fVen','vendedor'],['fCli','cliente']])q(id).oninput=e=>{OP.ped=OP.ped||{};OP.ped[k]=e.target.value;resumoTopo()}}
 function espOpts(){q('lbSup').classList.toggle('op-hide',!isD());q('opSup').value=xad()?'Xadrez':'Lisa';const L=chapasDe(OP.mod);if(!L.some(c=>c[1]===OP.esp))OP.esp=isD()?'3,00':L.some(c=>c[1]==='0,50')?'0,50':L[0][1];
  q('opEsp').innerHTML=L.map(c=>`<option value="${c[1]}"${c[1]===OP.esp?' selected':''}>${c[0]} · ${c[1]} mm</option>`).join('')}
@@ -2147,16 +2160,20 @@ q('opGo').onclick=async()=>{const n=q('opNum').value.trim();if(!n){q('opNum').fo
 q('opNum').onkeydown=e=>{if(e.key==='Enter')q('opGo').click()};
 q('opRes').onclick=e=>{const b=e.target.closest('[data-it]');if(!b)return;const it=OP.ped.itens[+b.dataset.it];OP.item=it;
  const d=it.desc.toLowerCase(),telha=/semi/.test(d)&&/telha|sandu/.test(d)?'Telha semi-sanduíche':/sandu|termoac/.test(d)?(/chapa|forro|lisa/.test(d)?'Telha sanduíche + chapa':'Telha sanduíche'):/^\s*telha/.test(d)?'Telha sanduíche':''; /* telha que vai para a produção é sanduíche */
- if(telha){OP.tl={...TL0};if(/tp\s*-?\s*25/.test(d))OP.tl.per='TP25';if(/\bpir\b/.test(d))OP.tl.nuc='PIR';else if(/\bpur?\b|poliuretano/.test(d))OP.tl.nuc='PU';else if(/l[ãa] de rocha/.test(d))OP.tl.nuc='Lã de rocha';const g=d.match(/(\d{2,3})\s*mm/);OP.tl.en=telha==='Telha sanduíche + chapa'||(g&&+g[1]===50)?50:30}
- const ks=Object.keys(MODS).filter(k=>k!=='Livre'&&(/^(Degrau|Perfil)/.test(k)?new RegExp('\\b'+k.toLowerCase()+'(?![a-z0-9à-ú])').test(d):d.includes(k.toLowerCase()))),mod=telha||ks.find(k=>k!==ks[0]&&k.startsWith(ks[0]))||ks[0]||(/degrau/.test(d)?'Degrau C':/perfil/.test(d)?(/enrij/.test(d)?'Perfil Ue':'Perfil U'):'Livre');OP.mod=mod;OP.sup=/\blis[ao]\b/.test(d)&&!/xadre[zx]/.test(d)?'Lisa':null;OP.seg=fromMod(mod);espx=matx=false;chapaPad();const e0=OP.esp;
- const c=it.desc.match(/(\d+(?:[.,]\d+)?)\s*m\b/);cfx=!!c;OP.comp=c?parseFloat(c[1].replace(',','.'))*1000:padrao(mod);OP.qtd=+it.qtd||1;
+ if(telha){OP.tl={...TL0};if(/tp\s*-?\s*25/.test(d))OP.tl.per='TP25';if(/\bpir\b/.test(d))OP.tl.nuc='PIR';else if(/\bpur?\b|poliuretano/.test(d))OP.tl.nuc='PU';else if(/l[ãa] de rocha/.test(d))OP.tl.nuc='Lã de rocha';OP.tl.en=telha==='Telha sanduíche + chapa'||/(^|[^\d.,])50\s*mm/.test(d)?50:30}
+ const ks=Object.keys(MODS).filter(k=>k!=='Livre'&&(/^(Degrau|Perfil)/.test(k)?new RegExp('\\b'+k.toLowerCase()+'(?![a-z0-9à-ú])').test(d):d.includes(k.toLowerCase()))),mod=telha||ks.find(k=>k!==ks[0]&&k.startsWith(ks[0]))||ks[0]||(/degrau/.test(d)?'Degrau C':/perfil/.test(d)?(/enrij|perfil c\b/.test(d)?'Perfil Ue':'Perfil U'):'Livre');OP.mod=mod;OP.sup=/\blis[ao]\b/.test(d)&&!/xadre[zx]/.test(d)?'Lisa':null;OP.seg=fromMod(mod);espx=matx=false;chapaPad();const e0=OP.esp;
+ const c=it.desc.match(/(\d+(?:[.,]\d+)?)\s*m\b/i);cfx=!!c;OP.comp=c?parseFloat(c[1].replace(',','.'))*1000:padrao(mod);OP.qtd=+it.qtd||1;
+ /* vendido em metro: a quantidade do pedido é metragem, não é número de peças */
+ if(emM(it.un)){const n=OP.comp>0?it.qtd*1000/OP.comp:0;OP.qtd=n>=1&&Math.abs(n-Math.round(n))<.02?Math.round(n):1}
  const e2=it.desc.match(/(\d[.,]\d{2})/);if(e2&&ESPS.includes(e2[1].replace('.',',')))OP.esp=e2[1].replace('.',',');
  const g2=it.desc.match(/(?:chapa|#|n[ºo°]\s*)\s*(\d{2})\b/i);if(g2){const c=CHAPAS.find(x=>x[0]==='nº '+g2[1]);if(c)OP.esp=c[1]}
  if(isD()){const f=d.match(/\b(\d\/\d{1,2})\b/),n=d.match(/(?:xadre[zx]|galvani[sz]ad[ao]|lis[ao]|preta)\s*(?:n[ºo°]?\s*|#\s*)?(\d{1,2})\b(?![\/.,]\d|\s*mm?\b)/),k=CHAPAS.find(x=>f&&x[0]===f[1]+'"')||CHAPAS.find(x=>n&&x[0]==='nº '+n[1]);if(k)OP.esp=k[1]}
  matx=/galv|pr[eé]-?pintad|preta|carbono/i.test(d);espx=OP.esp!==e0;if(isD()&&/galvani|galv\b/i.test(d))OP.mat='Galvanizada';
  if(/galvalume/i.test(d))OP.mat='Galvalume';else if(/pr[eé]-?pintad/i.test(d))OP.mat='Pré-pintada';else if(/preta|carbono/i.test(d))OP.mat='Aço carbono (preta)';
  /* a mesma telha em outros comprimentos no pedido entra junto */
- OP.tam=null;if(telha){const rx=/(\d+(?:[.,]\d+)?)\s*m\b/,nm=s=>s.replace(rx,'').replace(/[^a-z0-9à-ú]+/gi,' ').trim().toLowerCase(),G=OP.ped.itens.filter(x=>x===it||(rx.test(x.desc)&&rx.test(it.desc)&&nm(x.desc)===nm(it.desc)));
+ OP.tam=null;const TM=telha?juntaTam(acharTam(it,OP.ped.itens,OP.ped.obs)):[];
+ if(TM.length){OP.tam=TM.slice(0,20);cfx=true;soma()}
+ else if(telha){const rx=/(\d+(?:[.,]\d+)?)\s*m\b/i,nm=s=>s.replace(rx,'').replace(/[^a-z0-9à-ú]+/gi,' ').trim().toLowerCase(),G=OP.ped.itens.filter(x=>x===it||(rx.test(x.desc)&&rx.test(it.desc)&&nm(x.desc)===nm(it.desc)));
   if(G.length>1){OP.tam=G.slice(0,20).map(x=>({c:parseFloat(x.desc.match(rx)[1].replace(',','.'))*1000,q:+x.qtd||1}));soma();OP.item={...it,qtd:OP.qtd}}}
  OP.obs=OP.ped.obs||'';abrirEditor()};
 q('opMao').onclick=()=>{OP.ped=null;OP.item=null;OP.tam=null;OP.mod='Calha';OP.comp=padrao('Calha');OP.qtd=1;OP.sup=null;cfx=espx=matx=false;chapaPad();OP.seg=fromMod('Calha');abrirEditor()};
