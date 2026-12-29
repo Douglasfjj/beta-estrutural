@@ -2288,6 +2288,8 @@ setTimeout(()=>{const c=window.BETA_CTX;if(c&&c.perfil()&&q('ini').classList.con
 .pbt.on{border-color:rgba(80,200,140,.5);background:rgba(80,200,140,.09)}.pbt.on .ck{background:#3fbf7f;border-color:#3fbf7f;color:#08160e}
 .pbt.go{background:var(--acc);border-color:var(--acc);color:#111}.pbt.go small{color:#4a3b08}.pbt.go .ck{border-color:#111}
 .pbs{display:flex;flex-direction:column;gap:8px}
+.p2b .ob.exc,.avs .b.exc{border:1px solid rgba(255,107,92,.5);background:rgba(255,107,92,.1);color:#ff8a7a}.avs .b.exc{background:#d8412f;border-color:#d8412f;color:#fff}
+html.claro .p2b .ob.exc{color:#b3261a}.avs .exa{margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--mut)}
 .pdv{flex:none;display:flex;gap:8px;padding:0 18px 12px;width:min(1180px,100%);margin:0 auto;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.pdv:empty{display:none}
 .pdv button{flex:none;height:36px;padding:0 13px 0 5px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}.pdv button.td{padding-left:13px}
 .pdv button.on{border-color:var(--acc);color:var(--acc);background:rgba(251,196,41,.1)}.pdv button em{font-style:normal;color:var(--mut);font-size:13px}
@@ -2330,6 +2332,8 @@ const toast=t=>{const e=q('toast');if(!e)return;e.textContent=t;e.classList.add(
 const C=()=>window.BETA_CTX,sb=()=>C()&&C().sb(),eu=()=>C()&&C().perfil();
 const cargo=()=>{const p=eu();return !p?'':p.admin?'Administrador':p.cargo||'Vendedor'};
 const ePrd=()=>cargo()==='Produção',podeBaixa=()=>['Produção','Administrador','Supervisor'].includes(cargo());
+/* ordem gerada: só administrador e supervisor editam; só o administrador exclui (o banco também barra) */
+const gestor=()=>['Administrador','Supervisor'].includes(cargo()),eAdm=()=>cargo()==='Administrador';
 const qd=s=>{const d=new Date(s),h=new Date();return (d.toDateString()===h.toDateString()?'hoje':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 const n4=n=>String(n).padStart(4,'0');
 let L=[],aba='a',ch=null,ok=false,vend='';
@@ -2341,11 +2345,11 @@ async function carregar(){const s=sb();if(!s)return false;const {data,error}=awa
 const visto=()=>{try{return +localStorage.getItem('beta-op-visto')||0}catch(_){return 0}};
 const novas=()=>L.filter(o=>etapa(o)==='a').length;
 function badge(){for(const e of document.querySelectorAll('[data-m="prod"] .cnt')){const n=novas();e.textContent=n;e.style.display=n?'':'none'}}
-function cartao(o){const e=etapa(o),b=podeBaixa(),pj=e==='d',me=C().me(),meu=(me&&o.user_id===me.id)||(b&&!ePrd());
+function cartao(o){const e=etapa(o),b=podeBaixa(),pj=e==='d',bts=pj?'':(gestor()&&e!=='l'?'<button class="ob" data-g="ab">Editar ordem</button>':'')+(eAdm()?'<button class="ob exc" data-g="ex">Excluir</button>':'');
  const mat=o.material_em?(o.compra_num?`Bling · ordem de compra nº ${esc(o.compra_num)} · ${qd(o.material_em)}`:`Marcado à mão · ${qd(o.material_em)}`):'O Bling marca sozinho quando sair a ordem de compra';
  return `<div class="pcd${b&&e==='a'&&o.id>visto()?' nv':''}" data-o="${o.id}"><div class="p1"><button class="des" data-f="${o.id}" aria-label="Ver a folha"><svg></svg></button><div><div class="tgs"><span class="sta ${e}">${NOM[e]}</span><span class="nop">${pj?'':`OP ${n4(o.id)}${o.rev?' · rev. '+o.rev:''}`}</span></div><b>${pj?esc(o.cliente||'Sem cliente'):`Pedido ${esc(o.pedido||'sem número')}`}</b><p>${esc(peca(o))}</p>${tams(o)?`<p class="tmm">${tams(o).map(x=>`<span>${esc(x.q)} × ${fmt(x.c)} mm</span>`).join('')}</p>`:''}<small>${esc([!b&&o.vendedor&&'Vendedor: '+o.vendedor,!pj&&(b&&o.cliente?'Cliente: '+o.cliente:o.cliente)].filter(Boolean).join(' · '))}</small><small>${pj?'Feito':'Gerada'} ${qd(o.criado_em)}</small>${b&&o.vendedor?`<div class="vnd"><i class="vni">${esc(ini2(o.vendedor))}</i>${esc(o.vendedor)}</div>`:''}</div></div>
  ${pj?`<div class="p2b"><button class="ob" data-g="ab">Abrir</button><button class="ob ouro" data-g="vp">Virou pedido</button></div>`:b?`<div class="pbs"><button class="pbt${o.material_em?' on':''}" data-k="material"><span class="ck">✓</span><span>Material solicitado<small>${mat}</small></span></button><button class="pbt${o.loja_em?' on':o.material_em?' go':''}" data-k="loja"><span class="ck">✓</span><span>${o.loja_em?'Pronto, está na loja':'Chegou na loja'}<small>${o.loja_em?'Baixa dada '+qd(o.loja_em)+' · vendedor avisado':'Toque quando a peça estiver na loja'}</small></span></button></div>`
- :`<div class="trk"><div class="f">Ordem gerada<small>${qd(o.criado_em)}</small></div><div class="${o.material_em?'f':''}">Material solicitado<small>${o.material_em?qd(o.material_em):'aguardando'}</small></div><div class="${o.loja_em?'f':''}">Na loja<small>${o.loja_em?qd(o.loja_em):o.material_em?'em produção':'—'}</small></div></div>`}${e==='a'&&meu?'<div class="p2b"><button class="ob" data-g="ab">Editar ordem</button></div>':''}</div>`}
+ :`<div class="trk"><div class="f">Ordem gerada<small>${qd(o.criado_em)}</small></div><div class="${o.material_em?'f':''}">Material solicitado<small>${o.material_em?qd(o.material_em):'aguardando'}</small></div><div class="${o.loja_em?'f':''}">Na loja<small>${o.loja_em?qd(o.loja_em):o.material_em?'em produção':'—'}</small></div></div>`}${bts?`<div class="p2b">${bts}</div>`:''}</div>`}
 function render(){const t=q('prQ').value.trim().toLowerCase(),b=podeBaixa();
  q('prBk').style.display=ePrd()?'none':'';
  q('prT').textContent=b?'Produção':'Minhas ordens';q('prS').textContent=b?'Ordens que os vendedores geraram':'Acompanhe onde está o seu material';
@@ -2370,7 +2374,7 @@ q('prQ').oninput=render;
 q('prBk').onclick=()=>BETA_OP.inicio();
 q('prV').onclick=e=>{const b=e.target.closest('[data-v]');if(b){vend=b.dataset.v;render()}};
 q('prL').onclick=async e=>{const f=e.target.closest('[data-f]'),k=e.target.closest('[data-k]'),g=e.target.closest('[data-g]');
- if(g){const o=L.find(x=>String(x.id)===g.closest('[data-o]').dataset.o);if(g.dataset.g==='ab')BETA_OP._abrir({...o.dados,rev:o.rev,demo:o.tipo==='projeto'},o.id);else{BETA_OP._abrir({...o.dados,rev:0,demo:true},o.id);virou()}return}
+ if(g){const o=L.find(x=>String(x.id)===g.closest('[data-o]').dataset.o);if(g.dataset.g==='ex')excluir(o);else if(g.dataset.g==='ab')BETA_OP._abrir({...o.dados,rev:o.rev,demo:o.tipo==='projeto'},o.id);else{BETA_OP._abrir({...o.dados,rev:0,demo:true},o.id);virou()}return}
  if(f){const o=L.find(x=>String(x.id)===f.dataset.f);BETA_OP._ver({...o.dados,rev:o.rev,demo:o.tipo==='projeto'});return}
  if(!k||k.disabled)return;const o=L.find(x=>String(x.id)===k.closest('[data-o]').dataset.o),et=k.dataset.k,on=!o[et+'_em'];
  if(!on&&!confirm(et==='loja'?'Desfazer a baixa? A ordem volta para “em produção”.':'Desmarcar o material solicitado?'))return;
@@ -2378,13 +2382,21 @@ q('prL').onclick=async e=>{const f=e.target.closest('[data-f]'),k=e.target.close
  if(error){toast('Não deu: '+error.message);return}
  if(data)Object.assign(o,Array.isArray(data)?data[0]:data);badge();render();
  toast(et==='loja'?(on?`Baixa dada. ${o.vendedor||'O vendedor'} vai ser avisado.`:'Baixa desfeita.'):(on?'Material marcado como solicitado.':'Desmarcado.'))};
+/* excluir: confirma com os dados da ordem na frente */
+function excluir(o){
+ q('avBox').innerHTML=`<div class="w"><div class="av sm p" style="font-size:19px;background:#d8412f;color:#fff">!</div><div><b>Excluir esta ordem?</b><small>OP ${n4(o.id)} · ${NOM[etapa(o)]}</small></div></div>
+  <dl><div><dt>Pedido</dt><dd>${esc(o.pedido||'sem número')}</dd></div><div><dt>Vendedor</dt><dd>${esc(o.vendedor||'')}</dd></div><div><dt>Peça</dt><dd>${esc(peca(o))}</dd></div></dl><p class="exa">Ela some para a produção e para o vendedor. Não dá para desfazer.</p><div class="fpe" id="exE"></div><div class="ac"><button class="b" data-close>Cancelar</button><button class="b exc" id="avGo">Excluir ordem</button></div>`;
+ q('avGo').onclick=async()=>{const b=q('avGo');b.disabled=true;const {data,error}=await sb().from('ordens').delete().eq('id',o.id).select('id');
+  if(error||!data||!data.length){b.disabled=false;q('exE').textContent=error?'Não excluiu: '+error.message:'Não excluiu. Só o administrador pode excluir.';return}
+  tirar(o.id);UI.close('dAviso');toast(`OP ${n4(o.id)} excluída.`)};UI.open('dAviso')}
+function tirar(id){L=L.filter(x=>x.id!==id);badge();if(!q('prd').classList.contains('hide'))render()}
 /* aviso na tela */
 function aviso(o,tipo){if(document.querySelector('.ovl.on'))return toast(tipo==='nova'?`Nova ordem de produção · pedido ${o.pedido||''}`:`Pedido ${o.pedido||''}: material na loja`);
  const nv=tipo==='nova';
  q('avBox').innerHTML=`<div class="w"><div class="av sm p" style="font-size:19px">${nv?'🔔':'✓'}</div><div><b>${nv?'Nova ordem de produção':'Seu material está na loja'}</b><small>OP ${n4(o.id)} · ${qd(nv?o.criado_em:o.loja_em)}</small></div></div>
   <dl><div><dt>Pedido</dt><dd>${esc(o.pedido||'sem número')}</dd></div><div><dt>Vendedor</dt><dd>${esc(o.vendedor||'')}</dd></div><div><dt>Peça</dt><dd>${esc(peca(o))}</dd></div></dl><div class="ac"><button class="b" data-close>Depois</button><button class="b g" id="avGo">Ver ordem</button></div>`;
  q('avGo').onclick=()=>{UI.close('dAviso');abrir(etapa(o))};UI.open('dAviso')}
-async function chegou(p){const o=p.new;if(!o||!o.id)return;if(o.tipo==='projeto'&&ePrd())return;const i=L.findIndex(x=>x.id===o.id),a=i>=0?L[i]:null,me=C().me();
+async function chegou(p){if(p.eventType==='DELETE'){if(p.old&&p.old.id)tirar(p.old.id);return}const o=p.new;if(!o||!o.id)return;if(o.tipo==='projeto'&&ePrd())return;const i=L.findIndex(x=>x.id===o.id),a=i>=0?L[i]:null,me=C().me();
  if(i>=0)L[i]=o;else L.unshift(o);badge();if(!q('prd').classList.contains('hide'))render();
  if(!a&&ePrd())aviso(o,'nova');
  if(o.loja_em&&!(a&&a.loja_em)&&me&&!podeBaixa()&&(o.user_id===me.id||minha(o)))aviso(o,'loja')}
@@ -2404,7 +2416,7 @@ function virou(){const o=BETA_OP._op;
  q('avGo').onclick=async()=>{const n=q('vpN').value.replace(/\D/g,'');if(!n){q('vpE').textContent='Digite o número do pedido.';return}
   q('avGo').disabled=true;let b=null;try{b=await BETA_OP._buscar(n)}catch(e){if(/não encontrado/.test(e.message)){q('vpE').textContent=e.message;q('avGo').disabled=false;return}}
   o.ped=b?{...b}:{...(o.ped||{}),numero:n};if(b)delete o.ped.itens;const era=o.demo;o.demo=false;UI.close('dAviso');
-  if(await enviar(true))BETA_OP._abrir({...o},o.srv);else{o.demo=era;rotulo()}}}
+  if(await enviar(true)){if(gestor())BETA_OP._abrir({...o},o.srv)}else{o.demo=era;rotulo()}}}
 async function enviar(conv){const o=BETA_OP._op,s=sb(),p=o.ped||{};if(o.demo){virou();return}if(!s){toast('Sem conexão com o servidor.');return}
  if(!String(p.numero||'').trim()){toast('Coloque o número do pedido antes de gerar a ordem.');q('aPed').classList.add('open');const f=q('fPed');if(f)f.focus();return}
  for(const id of ['opEnv','opEnv2'])q(id).disabled=true;
@@ -2413,9 +2425,9 @@ async function enviar(conv){const o=BETA_OP._op,s=sb(),p=o.ped||{};if(o.demo){vi
  const r={tipo:'ordem',pedido:String(p.numero).trim(),vendedor:p.vendedor||eu().nome||eu().login,cliente:p.cliente||'',modelo:o.mod,dados:d,rev:+o.rev||0};
  const {data,error}=novo?await s.from('ordens').insert({...r,user_id:C().me().id}).select().single():await s.from('ordens').update(r).eq('id',o.srv).select().single();
  for(const id of ['opEnv','opEnv2'])q(id).disabled=false;
- if(error){if(!novo&&!vp)o.rev--;toast(/relation|schema cache/.test(error.message)?'Falta rodar o SQL da produção no Supabase.':'Não deu para gerar: '+error.message);return}
+ if(error){if(!novo&&!vp)o.rev--;toast(error.code==='PGRST116'?'Essa ordem foi excluída ou você não pode editar.':/relation|schema cache/.test(error.message)?'Falta rodar o SQL da produção no Supabase.':'Não deu para gerar: '+error.message);return}
  if(novo&&data)o.srv=data.id;rotulo();if(data){const i=L.findIndex(x=>x.id===data.id);if(i>=0)L[i]=data;else L.unshift(data)}
- toast(novo||vp?`Ordem OP ${n4(o.srv)} gerada. A produção foi avisada.`:`Ordem atualizada (rev. ${o.rev}).`);return true}
+ toast(novo||vp?`Ordem OP ${n4(o.srv)} gerada. A produção foi avisada.`:`Ordem atualizada (rev. ${o.rev}).`);if(!gestor())abrir('a');return true}
 for(const [id,pai,cl] of [['opEnv','.opbar','ob ouro op-ed op-hide'],['opEnv2','.opf','ob ouro']]){const b=document.createElement('button');b.id=id;b.className=cl;b.onclick=enviar;document.querySelector('#opv '+pai).append(b)}
 q('opPdf').classList.remove('ouro');q('opPdf2').classList.remove('ouro');q('opPdf').textContent=q('opPdf2').textContent='Ver PDF';
 addEventListener('beta-op-editor',rotulo);
